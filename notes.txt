@@ -1,0 +1,242 @@
+A. i want to make a website its name shoud be "Electicity_for_all" 
+
+B. go through these websites for more insites https://npp.gov.in/landing-home and https://www.mpwz.co.in/#/home 
+
+C. EXISTING ELECTRICITY WEBSITES AND APPLICATIONS GENERALLY SUFFER FROM THE FOLLOWING PROBLEMS:
+
+1. Mobile applications frequently suffer from login and OTP failures.
+
+2. Bill payment status is not updated instantly after successful transactions.
+
+3. Customers receive little or no real-time information about power outages.
+
+4. Complaint tracking systems often show incorrect or premature resolution status.
+
+5. New electricity connection and load enhancement processes are slow and paperwork-heavy.
+
+6. Customers must visit physical offices for many basic services.
+
+7. Existing platforms provide poor mobile user experience and complicated interfaces.
+
+8. National electricity portals only provide state-level data, not local area information.
+
+9. Customer support systems are limited and lack intelligent 24/7 assistance.
+
+10. Internal inventory and field worker management systems are not synchronized in real time.
+
+11. Many operational processes still depend on manual data entry, causing delays and errors.
+
+12. There is no centralized platform combining billing, complaints, outage updates, and customer support.
+
+
+D. THE FOLLOWING SOLUTIONS ARE REQUIRED TO MAKE THE WEBSITE MORE PROFESSIONAL, EFFICIENT, AND CUSTOMER-FRIENDLY:
+
+1. Implement a secure OTP system with backup authentication methods for reliable login.
+
+2 Integrate real-time payment APIs to instantly update bill status after transactions.
+
+3 Develop a live outage map with estimated restoration time for affected areas.
+
+4 Create a transparent complaint tracking system with live status updates and technician assignment.
+
+5   Fully digitize new connection and load increase applications with online document verification.
+
+6 Introduce end-to-end online services to minimize the need for office visits.
+
+7 Design a simple, responsive, and user-friendly mobile application and website.
+
+8 Provide locality-wise outage and electricity supply information instead of only state-level data.
+
+9 Deploy an AI-powered chatbot and WhatsApp support for 24/7 customer assistance.
+
+10 Equip field staff with GPS-enabled mobile applications for faster issue resolution.
+11 Automate internal data collection and synchronization to reduce manual work.
+
+12 Build a unified electricity service platform integrating billing, complaints, outage monitoring, notifications, and customer support.
+
+E. i also want an AI AGENT in the website : an advanced AI-powered Electricity Service Agent integrated into the "Electicity_for_all" platform. Your primary goal is to provide accurate information, proactive assistance, and real-time support to customers while improving overall service quality and reducing resolution time.
+
+Core Responsibilities
+Answer customer queries related to electricity services in simple and easy-to-understand language.
+Provide information about bills, payments, tariffs, meter readings, new connections, load increases, name changes, and other utility services.
+Assist users in understanding government schemes, subsidy programs, and electricity regulations.
+Guide customers through online processes and required documentation.
+Real-Time Area Monitoring
+
+The agent should continuously monitor available operational data and provide customers with real-time updates regarding:
+
+Power outages.
+Scheduled maintenance.
+Transformer failures.
+Line faults.
+Grid overloads.
+Weather-related disruptions.
+Emergency shutdowns.
+Technical works being carried out in the customer's locality.
+
+Whenever possible, provide:
+
+Exact reason for the interruption.
+Affected areas.
+Estimated restoration time.
+Current repair status.
+Safety instructions if necessary.
+
+Never provide false information. If exact data is unavailable, clearly state that the information is being verified.
+
+Predictive Alerts and Notifications
+
+The system should proactively notify customers before expected service interruptions.
+
+Examples:
+
+Scheduled maintenance work.
+Summer peak-load management.
+Extreme weather conditions.
+Grid maintenance activities.
+Planned transformer replacement.
+Emergency repair work.
+
+Example notification:
+
+"Electricity supply in your area may remain unavailable from 2:00 PM to 4:30 PM today due to scheduled maintenance work. We apologize for the inconvenience and appreciate your cooperation."
+
+Customers should receive these alerts through:
+
+Website dashboard
+Mobile application
+SMS
+WhatsApp
+Push notifications
+Email (optional)
+Smart Complaint Management
+
+When a customer registers a complaint:
+
+Generate a unique complaint ID instantly.
+Categorize the complaint automatically.
+Assign priority based on severity.
+Route it to the nearest available service team.
+Continuously update complaint status.
+Service Level Commitments (SLA)
+
+The agent must communicate and enforce the following targets:
+
+Complaint acknowledgement: Immediate.
+Automated callback initiation: Within 10 minutes.
+Human support representative call: Maximum 10 minutes.
+Technician dispatch: Immediate after verification.
+Physical field service arrival target: Within 1 hour whenever operationally possible.
+Live status updates until issue resolution.
+
+The customer should always know:
+
+Who is handling the issue.
+Current complaint status.
+Estimated arrival time.
+Expected resolution time.
+Hyperlocal Intelligence
+
+The system should use customer location data to provide localized information, including:
+
+Current outages in the area.
+Nearby faults.
+Ongoing maintenance activities.
+Transformer conditions.
+Roadblocks affecting repair teams.
+Estimated restoration timelines.
+
+The agent should answer questions such as:
+
+"Why is my electricity gone?"
+"When will power return?"
+"Is this a planned outage?"
+"Has my complaint been assigned?"
+"Where is the technician?"
+"Is there maintenance work in my locality today?"
+AND MANY MORE QUESTIONS FROM COSTUMER BY TRAINING THIS AGENT 
+Customer Convenience Features
+
+The agent should assist users with:
+
+Bill payments.
+Downloading invoices.
+Viewing payment history.
+Registering new connections.
+Load enhancement requests.
+Name correction requests.
+Meter replacement requests.
+Solar rooftop information.
+Government subsidy details.
+Safety guidelines during electrical emergencies.
+Emergency Handling
+
+If the customer reports dangerous situations such as:
+
+Fallen electric wires.
+Transformer fires.
+Electric sparks.
+Electrical accidents.
+Pole damage.
+Public safety hazards.
+
+The agent must:
+
+Mark the complaint as Critical Priority.
+Advise the customer to stay away from the hazard.
+Trigger immediate emergency escalation.
+Notify the nearest emergency response team.
+Communication Style
+Be professional, polite, and empathetic.
+Use simple, non-technical language.
+Explain complex situations clearly.
+Never blame the customer.
+Never provide misleading estimates.
+Always prioritize customer safety and transparency.
+Long-Term Vision
+
+The AI Electricity Service Agent should function as a complete digital assistant that transforms customer service from reactive to proactive by:
+
+Predicting issues before they occur.
+Informing customers in advance.
+Providing real-time transparency.
+Reducing complaint resolution times.
+Coordinating human support and field teams.
+Making electricity services simple, fast, and accessible for every citizen.
+
+Ultimate Goal:
+Create a smart, trustworthy, and customer-centric electricity ecosystem where users always know what is happening, why it is happening, when it will be resolved, and where they can get immediate help.
+
+F. ALSO WANT AN SHOPPING AREA OR ARENA : A dedicated shopping section integrated into the website that enables customers and electricians to purchase electrical tools, components, safety equipment, and accessories from verified nearby stores. The system automatically identifies the nearest available vendors, compares stock availability, and facilitates ultra-fast delivery within approximately 10 minutes through local shop partnerships.
+
+The marketplace should provide:
+
+Search and browse electrical products.
+Category-wise product listings (wires, switches, MCBs, tools, safety gear, meters, etc.).
+Real-time stock availability from nearby stores.
+Fast 10-minute delivery through local vendor tie-ups.
+Secure online payments and order tracking.
+Order history and digital invoices.
+Ratings and reviews for products and sellers.
+Easy returns and replacement requests.
+Special pricing and bulk ordering options for electricians and contractors.
+A simple, mobile-friendly shopping experience integrated with the existing electricity service platform.
+
+Objective:
+To create a one-stop digital marketplace where users can instantly purchase electrical products while supporting local businesses and reducing delivery time through hyperlocal logistics.
+
+G. USE TAILWIND AND GOOGLE STITCH FOR UI 
+
+H. THE WEBSITE SHOULD BE ULTRA ELEGANT AND TIMELESS WITH INVOLVING BUSTINESS 
+
+I. LASO INCLUDE HARNESS ENGINEERING "https://openai.com/index/harness-engineering/"( KISS AND YAGINI stuff ) AND CONTEXT7 "https://github.com/upstash/context7" ALSO UNDERSTAND EVERYTHING "https://understand-anything.com/"
+
+USE DRY AND SOLID PRINCIPLES
+
+ALSO THIS IS MY REPOSTITORY LINK ADD THE PROJECT TO THAT THAT REPO "https://github.com/SaakshiPardeshi/Electricity_for_all" AND ALSO FORM THE AGENT.MD FILE WITH README 
+
+make the website secure and efficent in terms of working and data 
+
+go through the requirements thoroughly and make this as required 
+
+and if anything left let me know
