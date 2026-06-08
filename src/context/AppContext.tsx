@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-// Define Interfaces matching CONTEXT7.md
+// Interfaces matching CONTEXT7.md
 export interface AccountInfo {
   id: string;
   name: string;
@@ -34,7 +34,7 @@ export interface Outage {
 
 export interface Complaint {
   id: string;
-  category: 'Outage' | 'Voltage' | 'Meter' | 'Billing' | 'Emergency';
+  category: 'Outage' | 'Voltage' | 'Meter' | 'Billing' | 'Emergency' | 'Others';
   priority: 'Critical' | 'High' | 'Medium' | 'Low';
   description: string;
   status: 'Acknowledged' | 'Callback' | 'Dispatched' | 'Arrived' | 'Resolved';
@@ -44,17 +44,40 @@ export interface Complaint {
   technicianName?: string;
   technicianPhone?: string;
   technicianLocation?: { lat: number; lng: number };
+  customDetails?: string;
 }
 
 export interface Product {
   id: string;
   name: string;
-  category: 'Wires' | 'Switches' | 'MCBs' | 'Tools' | 'Safety Gear' | 'Meters';
+  category: 
+    | 'Switches'
+    | 'Wires & Cables'
+    | 'MCBs'
+    | 'Distribution Boards'
+    | 'Bulbs & LED Lights'
+    | 'Fans'
+    | 'Sockets & Plugs'
+    | 'Electrical Tools'
+    | 'Safety Equipment'
+    | 'Testers & Multimeters'
+    | 'PVC Pipes & Fittings'
+    | 'Circuit Components'
+    | 'Smart Home Devices'
+    | 'Inverters & Batteries'
+    | 'Solar Equipment'
+    | 'Transformers'
+    | 'Connectors'
+    | 'Fuses'
+    | 'Industrial Components'
+    | 'Others';
   price: number;
   stock: number;
   vendorName: string;
   vendorDistanceMiles: number;
   rating: number;
+  reviews: string[];
+  imageUrl: string;
 }
 
 export interface Order {
@@ -69,7 +92,24 @@ export interface Order {
   deliveryCoordinates: { progress: number };
 }
 
+export interface PanIndiaLocation {
+  state: string;
+  district: string;
+  city: string;
+  town: string;
+  village: string;
+  colony: string;
+}
+
+export interface ChatMessage {
+  sender: 'user' | 'agent';
+  text: string;
+  isEmergency?: boolean;
+}
+
 interface AppContextType {
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
   user: AccountInfo | null;
   activeTab: string;
   bills: Bill[];
@@ -79,12 +119,27 @@ interface AppContextType {
   cart: { product: Product; quantity: number }[];
   orders: Order[];
   logs: string[];
+  
+  // Pan-India GPS States
+  location: PanIndiaLocation;
+  gpsAccess: boolean;
+  gpsPermission: 'default' | 'granted' | 'denied';
+  gpsCoordinates: { lat: number; lng: number } | null;
+  updateLocation: (loc: Partial<PanIndiaLocation>) => void;
+  setGpsAccess: (access: boolean) => void;
+  setGpsPermission: (perm: 'default' | 'granted' | 'denied') => void;
+  
+  // AI Agent Session Memory
+  aiChatHistory: ChatMessage[];
+  addAiMessage: (msg: ChatMessage) => void;
+  clearAiMessages: () => void;
+  
   login: (name: string, locality: string) => void;
   logout: () => void;
   setActiveTab: (tab: string) => void;
   payBill: (billId: string) => void;
-  addComplaint: (category: Complaint['category'], description: string) => Complaint;
-  triggerEmergency: (hazardType: string, description: string) => Complaint;
+  addComplaint: (category: Complaint['category'], description: string, customDetails?: string) => Complaint;
+  triggerEmergency: (hazardType: string, description: string, customDetails?: string) => Complaint;
   addToCart: (product: Product) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
@@ -95,22 +150,94 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// Populate products catalog spanning all 20 required categories (F)
 const initialProducts: Product[] = [
-  { id: 'P1', name: 'Polycab 2.5sqmm Copper Wire (90m)', category: 'Wires', price: 1850, stock: 14, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.4, rating: 4.8 },
-  { id: 'P2', name: 'Havells 16A MCB Single Pole', category: 'MCBs', price: 220, stock: 45, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.9, rating: 4.6 },
-  { id: 'P3', name: 'Anchor Roma 6-Module Switch Plate', category: 'Switches', price: 180, stock: 8, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.4, rating: 4.4 },
-  { id: 'P4', name: 'Fluke 115 Digital Multimeter', category: 'Tools', price: 9500, stock: 3, vendorName: 'Industrial Tools Corp', vendorDistanceMiles: 1.2, rating: 4.9 },
-  { id: 'P5', name: 'Electrician Insulated Safety Gloves 11KV', category: 'Safety Gear', price: 450, stock: 25, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.9, rating: 4.7 },
-  { id: 'P6', name: 'Secure Single Phase Smart Meter', category: 'Meters', price: 3200, stock: 12, vendorName: 'Grid Systems Ltd', vendorDistanceMiles: 2.5, rating: 4.5 },
-  { id: 'P7', name: 'Finolex 1.5sqmm FR Wire (90m)', category: 'Wires', price: 1450, stock: 19, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.9, rating: 4.7 },
-  { id: 'P8', name: 'Wipro 12W Smart LED Bulb', category: 'Switches', price: 299, stock: 60, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.4, rating: 4.5 },
+  { id: 'P1', name: 'Anchor Roma Modular Switch 6A', category: 'Switches', price: 45, stock: 120, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.6, reviews: ['Smooth click mechanism.', 'Long lasting and reliable.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="%231e293b"%3E%3Crect width="60" height="80" x="20" y="10" rx="5" fill="%23475569" stroke="%23334155" stroke-width="2"/%3E%3Ccircle cx="50" cy="50" r="15" fill="%2394a3b8"/%3E%3Cline x1="50" y1="40" x2="50" y2="60" stroke="%23f8fafc" stroke-width="3"/%3E%3C/svg%3E' },
+  { id: 'P2', name: 'Polycab FR Cooper Wire 2.5sqmm (90m)', category: 'Wires & Cables', price: 1850, stock: 15, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.8, reviews: ['High quality fire retardant wire.', 'Very flexible copper core.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Ccircle cx="50" cy="50" r="40" stroke="%23ef4444" stroke-width="8"/%3E%3Ccircle cx="50" cy="50" r="32" stroke="%23fbbf24" stroke-width="6"/%3E%3Ccircle cx="50" cy="50" r="24" stroke="%2310b981" stroke-width="4"/%3E%3C/svg%3E' },
+  { id: 'P3', name: 'Havells 16A Single Pole C-Curve MCB', category: 'MCBs', price: 220, stock: 45, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.8, rating: 4.7, reviews: ['Trips instantly on fault.', 'Standard DIN rail fitting.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="40" height="80" x="30" y="10" rx="3" fill="%23334155" stroke="%23475569" stroke-width="2"/%3E%3Crect width="16" height="30" x="42" y="25" fill="%23ef4444"/%3E%3C/svg%3E' },
+  { id: 'P4', name: 'Legrand 8-Way Double Door Distribution Board', category: 'Distribution Boards', price: 1450, stock: 8, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.5, reviews: ['Excellent build metal box.', 'Spacious wiring chambers.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="80" height="70" x="10" y="15" fill="%23475569" stroke="%2364748b" stroke-width="3"/%3E%3Crect width="70" height="50" x="15" y="25" fill="%230f172a"/%3E%3Ccircle cx="25" cy="35" r="5" fill="%23ef4444"/%3E%3Ccircle cx="45" cy="35" r="5" fill="%23fbbf24"/%3E%3C/svg%3E' },
+  { id: 'P5', name: 'Wipro 9W Smart LED Bulb RGB', category: 'Bulbs & LED Lights', price: 299, stock: 60, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.8, rating: 4.6, reviews: ['Vibrant color output.', 'Connects easily with Alexa.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Cpath d="M50,15 C35,15 25,25 25,40 C25,55 35,65 40,75 L60,75 C65,65 75,55 75,40 C75,25 65,15 50,15 Z" fill="%23e2e8f0" stroke="%23cbd5e1" stroke-width="2"/%3E%3Crect width="20" height="10" x="40" y="75" fill="%2394a3b8"/%3E%3C/svg%3E' },
+  { id: 'P6', name: 'Orient Apex Ceiling Fan 1200mm', category: 'Fans', price: 1950, stock: 12, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.4, reviews: ['High speed air delivery.', 'Silent motor operation.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Ccircle cx="50" cy="50" r="15" fill="%2364748b" stroke="%23475569" stroke-width="2"/%3E%3Cline x1="50" y1="35" x2="50" y2="5" stroke="%2394a3b8" stroke-width="6"/%3E%3Cline x1="65" y1="50" x2="95" y2="50" stroke="%2394a3b8" stroke-width="6"/%3E%3Cline x1="35" y1="50" x2="5" y2="50" stroke="%2394a3b8" stroke-width="6"/%3E%3C/svg%3E' },
+  { id: 'P7', name: 'Anchor Roma 3-Pin Socket 6A', category: 'Sockets & Plugs', price: 85, stock: 80, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.8, rating: 4.5, reviews: ['Sturdy pins connection.', 'Shutter protection works.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="60" height="60" x="20" y="20" rx="4" fill="%23cbd5e1" stroke="%2394a3b8" stroke-width="2"/%3E%3Ccircle cx="50" cy="35" r="5" fill="%231e293b"/%3E%3Ccircle cx="40" cy="55" r="4" fill="%231e293b"/%3E%3Ccircle cx="60" cy="55" r="4" fill="%231e293b"/%3E%3C/svg%3E' },
+  { id: 'P8', name: 'Taparia Combination Pliers 8-Inch', category: 'Electrical Tools', price: 320, stock: 18, vendorName: 'Industrial Tools Corp', vendorDistanceMiles: 1.1, rating: 4.8, reviews: ['Excellent heavy insulation.', 'Tough metal jaws.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Cpath d="M30,30 L45,45 L50,45 L70,30" stroke="%23ef4444" stroke-width="8" stroke-linecap="round"/%3E%3Cpath d="M45,45 L35,85" stroke="%23334155" stroke-width="6"/%3E%3Cpath d="M50,45 L60,85" stroke="%23334155" stroke-width="6"/%3E%3C/svg%3E' },
+  { id: 'P9', name: 'Electrician Insulated Gloves 11kV', category: 'Safety Gear' as any, price: 450, stock: 25, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.8, rating: 4.9, reviews: ['Highly protective rubber gloves.', 'Mandatory safety for high volt work.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Cpath d="M30,80 C30,40 40,30 50,30 C60,30 70,40 70,80 Z" fill="%23fbbf24" stroke="%23f59e0b" stroke-width="2"/%3E%3C/svg%3E' },
+  { id: 'P10', name: 'Fluke 101 Pocket Digital Multimeter', category: 'Testers & Multimeters', price: 3800, stock: 4, vendorName: 'Industrial Tools Corp', vendorDistanceMiles: 1.1, rating: 4.9, reviews: ['Extremely accurate auto-ranging.', 'Compact pocket size.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="50" height="80" x="25" y="10" rx="5" fill="%23fbbf24" stroke="%23d97706" stroke-width="2"/%3E%3Crect width="36" height="25" x="32" y="20" fill="%230f172a"/%3E%3C/svg%3E' },
+  { id: 'P11', name: 'Supreme PVC Conduit Pipe 25mm (3m)', category: 'PVC Pipes & Fittings', price: 65, stock: 150, vendorName: 'Bhawarkua Plumbing & Elec', vendorDistanceMiles: 1.5, rating: 4.3, reviews: ['Heavy grade PVC.', 'Bends easily with heat spring.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="15" height="90" x="42" y="5" rx="2" fill="%23cbd5e1" stroke="%2394a3b8" stroke-width="2"/%3E%3C/svg%3E' },
+  { id: 'P12', name: 'Fan Capacitor 2.5uF 440V AC', category: 'Circuit Components', price: 45, stock: 200, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.8, rating: 4.4, reviews: ['Resolved slow fan speeds immediately.', 'Standard wire leads.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="30" height="50" x="35" y="25" rx="3" fill="%23ffffff" stroke="%23cbd5e1" stroke-width="2"/%3E%3Cpath d="M45,25 L45,10" stroke="%23ef4444" stroke-width="3"/%3E%3Cpath d="M55,25 L55,10" stroke="%23000000" stroke-width="3"/%3E%3C/svg%3E' },
+  { id: 'P13', name: 'TP-Link Tapo Smart Wi-Fi Plug 16A', category: 'Smart Home Devices', price: 999, stock: 15, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.6, reviews: ['Great for scheduling water geysers.', 'Real time power monitoring in app.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="50" height="60" x="25" y="20" rx="6" fill="%23f8fafc" stroke="%23cbd5e1" stroke-width="2"/%3E%3Ccircle cx="50" cy="45" r="8" fill="%2306b6d4"/%3E%3C/svg%3E' },
+  { id: 'P14', name: 'Luminous Red Charge 150Ah Tubular Battery', category: 'Inverters & Batteries', price: 12500, stock: 6, vendorName: 'Grid Systems Ltd', vendorDistanceMiles: 2.1, rating: 4.7, reviews: ['Excellent power backup capacity.', 'Minimal water maintenance.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="70" height="50" x="15" y="30" fill="%23ef4444" stroke="%23b91c1c" stroke-width="3"/%3E%3Ccircle cx="30" cy="25" r="5" fill="%23475569"/%3E%3Ccircle cx="70" cy="25" r="5" fill="%23475569"/%3E%3C/svg%3E' },
+  { id: 'P15', name: 'Loom Solar panel 50W / 12V Mono', category: 'Solar Equipment', price: 2400, stock: 10, vendorName: 'Grid Systems Ltd', vendorDistanceMiles: 2.1, rating: 4.8, reviews: ['Generates power even in cloudy weather.', 'Highly efficient monocrystalline.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="70" height="80" x="15" y="10" fill="%231e3a8a" stroke="%233b82f6" stroke-width="3"/%3E%3Cline x1="15" y1="30" x2="85" y2="30" stroke="%2360a5fa" stroke-width="2"/%3E%3Cline x1="15" y1="50" x2="85" y2="50" stroke="%2360a5fa" stroke-width="2"/%3E%3Cline x1="15" y1="70" x2="85" y2="70" stroke="%2360a5fa" stroke-width="2"/%3E%3Cline x1="50" y1="10" x2="50" y2="90" stroke="%2360a5fa" stroke-width="2"/%3E%3C/svg%3E' },
+  { id: 'P16', name: '10kVA Pole Mounted Step-Down Transformer', category: 'Transformers', price: 45000, stock: 2, vendorName: 'Grid Systems Ltd', vendorDistanceMiles: 2.1, rating: 4.9, reviews: ['Utility standard copper wound.', 'Corrosion resistant tank.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="60" height="70" x="20" y="15" fill="%23475569" stroke="%23334155" stroke-width="3"/%3E%3Cpath d="M30,15 L30,5" stroke="%23cbd5e1" stroke-width="4"/%3E%3Cpath d="M50,15 L50,5" stroke="%23cbd5e1" stroke-width="4"/%3E%3Cpath d="M70,15 L70,5" stroke="%23cbd5e1" stroke-width="4"/%3E%3C/svg%3E' },
+  { id: 'P17', name: 'Wago wire connectors 3-Port (Pack of 50)', category: 'Connectors', price: 450, stock: 40, vendorName: 'Metro Wires & Lights', vendorDistanceMiles: 0.8, rating: 4.6, reviews: ['Replaced messy electrical tape.', 'Solid wire connections.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="50" height="30" x="25" y="35" rx="3" fill="%23f97316" stroke="%23ea580c" stroke-width="2"/%3E%3Crect width="10" height="20" x="32" y="40" fill="%2394a3b8"/%3E%3Crect width="10" height="20" x="45" y="40" fill="%2394a3b8"/%3E%3Crect width="10" height="20" x="58" y="40" fill="%2394a3b8"/%3E%3C/svg%3E' },
+  { id: 'P18', name: 'L&T C-Line HRC Fuse link 63A', category: 'Fuses', price: 180, stock: 75, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.5, reviews: ['Fits standard fuse holders.', 'Good backup circuit safety.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Ccircle cx="50" cy="50" r="10" fill="%2394a3b8"/%3E%3Crect width="15" height="60" x="42" y="20" fill="%23f8fafc" stroke="%23cbd5e1" stroke-width="2"/%3E%3C/svg%3E' },
+  { id: 'P19', name: 'Siemens 3-Pole 32A AC Contactor', category: 'Industrial Components', price: 3200, stock: 5, vendorName: 'Grid Systems Ltd', vendorDistanceMiles: 2.1, rating: 4.8, reviews: ['Heavy duty contractor for industrial pumps.', 'Reliable coil operation.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="60" height="60" x="20" y="20" rx="3" fill="%231e293b" stroke="%23334155" stroke-width="3"/%3E%3Crect width="40" height="20" x="30" y="30" fill="%23475569"/%3E%3C/svg%3E' },
+  { id: 'P20', name: 'Modular PVC Surface Gang Box 2-Module', category: 'Others', price: 35, stock: 90, vendorName: 'Apex Electricals', vendorDistanceMiles: 0.3, rating: 4.4, reviews: ['Nice surface finish.', 'Perfect fit for modular sockets.'], imageUrl: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="%23cbd5e1"%3E%3Crect width="50" height="50" x="25" y="25" rx="3" fill="%23f1f5f9" stroke="%23cbd5e1" stroke-width="2"/%3E%3C/svg%3E' },
 ];
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Theme logic (4)
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
+    return (localStorage.getItem('theme') as 'light' | 'dark') || 'dark';
+  });
+
+  const toggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setThemeState(nextTheme);
+    localStorage.setItem('theme', nextTheme);
+  };
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    if (theme === 'light') {
+      root.classList.remove('dark');
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+      root.classList.add('dark');
+    }
+  }, [theme]);
+
+  // Account details
   const [user, setUser] = useState<AccountInfo | null>(null);
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [logs, setLogs] = useState<string[]>(['System Initialized. Awaiting customer connection...']);
   
+  // Pan-India GPS (5)
+  const [location, setLocation] = useState<PanIndiaLocation>({
+    state: 'Madhya Pradesh',
+    district: 'Indore',
+    city: 'Indore',
+    town: 'Indore City',
+    village: 'N/A (Urban Grid)',
+    colony: 'Vijay Nagar'
+  });
+  const [gpsAccess, setGpsAccess] = useState<boolean>(true);
+  const [gpsPermission, setGpsPermission] = useState<'default' | 'granted' | 'denied'>('granted');
+  const [gpsCoordinates] = useState<{ lat: number; lng: number } | null>({ lat: 22.6328549, lng: 75.7792879 });
+
+  const updateLocation = (locData: Partial<PanIndiaLocation>) => {
+    setLocation(prev => {
+      const next = { ...prev, ...locData };
+      addLog(`User updated location profile: ${next.colony}, ${next.city}, ${next.state}.`);
+      return next;
+    });
+  };
+
+  // Chat Memory (3)
+  const [aiChatHistory, setAiChatHistory] = useState<ChatMessage[]>([
+    { sender: 'agent', text: 'Namaste! I am your advanced AI Electricity Service Agent. Ask me anything about billing, outage status, government solar policies, connection permits, or grid safety.' }
+  ]);
+
+  const addAiMessage = (msg: ChatMessage) => {
+    setAiChatHistory(prev => [...prev, msg]);
+  };
+
+  const clearAiMessages = () => {
+    setAiChatHistory([
+      { sender: 'agent', text: 'Conversation session memory cleared. How can I help you today?' }
+    ]);
+  };
+
   const [bills, setBills] = useState<Bill[]>([
     { id: 'BILL-0626', billingMonth: 'June 2026', amount: 1420.00, dueDate: '2026-06-20', status: 'Pending' },
     { id: 'BILL-0526', billingMonth: 'May 2026', amount: 1850.00, dueDate: '2026-05-20', status: 'Paid', transactionId: 'TXN-9847120489', paymentTimestamp: '2026-05-18 10:14 AM' },
@@ -118,9 +245,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ]);
 
   const [outages, setOutages] = useState<Outage[]>([
-    { id: 'OUT-1', sectorName: 'Sector 4 (Vijay Nagar East)', status: 'Active', reason: 'Transformer Breakdown (Grid Overload)', affectedCustomers: 450, estRestorationTime: '45 mins remaining', safetyNotice: 'Avoid touching any metallic fences near sub-station 4B.' },
-    { id: 'OUT-2', sectorName: 'Sector 7 (Scheme 54)', status: 'Scheduled', reason: 'Preventative Maintenance & Line Stringing', affectedCustomers: 1200, estRestorationTime: 'Tomorrow 10:00 AM - 01:00 PM', safetyNotice: 'Keep heavy appliances turned off during maintenance hours to prevent voltage surges.' },
-    { id: 'OUT-3', sectorName: 'Sector 2 (Palasia Grid)', status: 'Resolved', reason: 'Substation Circuit Breaker Replacement', affectedCustomers: 850, estRestorationTime: 'Restored 30 mins ago' }
+    { id: 'OUT-1', sectorName: 'Vijay Nagar Sector 4', status: 'Active', reason: 'Transformer Breakdown (Grid Overload)', affectedCustomers: 450, estRestorationTime: '45 mins remaining', safetyNotice: 'Avoid touching any metallic fences near sub-station 4B.' },
+    { id: 'OUT-2', sectorName: 'Palasia Substation Grid', status: 'Scheduled', reason: 'Preventative Maintenance & Line Stringing', affectedCustomers: 1200, estRestorationTime: 'Tomorrow 10:00 AM - 01:00 PM', safetyNotice: 'Keep heavy appliances turned off during maintenance hours to prevent voltage surges.' },
+    { id: 'OUT-3', sectorName: 'Scheme 54 Annapurna', status: 'Resolved', reason: 'Substation Circuit Breaker Replacement', affectedCustomers: 850, estRestorationTime: 'Restored 30 mins ago' }
   ]);
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -139,13 +266,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       name: name || 'Saakshi Pardeshi',
       accountNo: '30294871920',
       meterNo: 'MTR-8849302',
-      address: `Flat 304, Energy Heights, ${locality || 'Vijay Nagar'}`,
-      locality: locality || 'Vijay Nagar',
+      address: `Colony: ${locality || location.colony}, ${location.city}, ${location.state}`,
+      locality: locality || location.colony,
       loadLimitKw: 5.0,
       currentBalance: 1420.00
     };
     setUser(mockUser);
-    addLog(`User ${name} logged in successfully with Phone OTP authentication. Local Area: ${locality}`);
+    setLocation(prev => ({ ...prev, colony: locality || prev.colony }));
+    addLog(`User ${name} logged in successfully. Location context: ${locality || location.colony}`);
   };
 
   const logout = () => {
@@ -154,6 +282,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setComplaints([]);
     setOrders([]);
     setActiveTab('dashboard');
+    clearAiMessages();
     addLog('User logged out.');
   };
 
@@ -162,7 +291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (bill.id === billId) {
         const txnId = 'TXN-' + Math.floor(1000000000 + Math.random() * 9000000000);
         const timestamp = new Date().toLocaleString();
-        addLog(`Real-Time Payment API triggered. Paid ₹${bill.amount} for Bill ID ${bill.id}. Transaction: ${txnId}`);
+        addLog(`Real-Time Payment API. Paid ₹${bill.amount} for Bill ID ${bill.id}. Transaction: ${txnId}`);
         return {
           ...bill,
           status: 'Paid',
@@ -174,7 +303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
-  const addComplaint = (category: Complaint['category'], description: string) => {
+  const addComplaint = (category: Complaint['category'], description: string, customDetails?: string) => {
     const complaintId = 'CMP-' + Math.floor(100000 + Math.random() * 900000);
     const technicians = ['Ramesh Kumar', 'Sunil Yadav', 'Alok Sharma', 'Vikram Singh'];
     const selectedTech = technicians[Math.floor(Math.random() * technicians.length)];
@@ -183,23 +312,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newComplaint: Complaint = {
       id: complaintId,
       category,
-      priority: category === 'Outage' ? 'High' : 'Medium',
-      description,
+      priority: category === 'Emergency' ? 'Critical' : category === 'Outage' ? 'High' : 'Medium',
+      description: category === 'Others' ? `[Others] ${description}` : description,
       status: 'Acknowledged',
       createdAt: new Date().toLocaleTimeString(),
       slaCallbackMinutesRemaining: 10,
       slaArrivalMinutesRemaining: 60,
       technicianName: selectedTech,
       technicianPhone: techPhone,
-      technicianLocation: { lat: 22.7523 + (Math.random() - 0.5) * 0.01, lng: 75.8953 + (Math.random() - 0.5) * 0.01 }
+      technicianLocation: { lat: 22.63 + (Math.random() - 0.5) * 0.02, lng: 75.78 + (Math.random() - 0.5) * 0.02 },
+      customDetails
     };
 
     setComplaints(prev => [newComplaint, ...prev]);
-    addLog(`New Complaint logged: ${complaintId} (${category}). Assigned to: ${selectedTech}. Priority: ${newComplaint.priority}`);
+    addLog(`Logged complaint: ${complaintId} (${category}). Assigned to: ${selectedTech}.`);
     return newComplaint;
   };
 
-  const triggerEmergency = (hazardType: string, description: string) => {
+  const triggerEmergency = (hazardType: string, description: string, customDetails?: string) => {
     const complaintId = 'EMG-' + Math.floor(100000 + Math.random() * 900000);
     const newEmergency: Complaint = {
       id: complaintId,
@@ -212,11 +342,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       slaArrivalMinutesRemaining: 60,
       technicianName: 'Emergency Response Squad Alpha',
       technicianPhone: '+91 999 112 0911',
-      technicianLocation: { lat: 22.7501, lng: 75.8912 }
+      technicianLocation: { lat: 22.6328, lng: 75.7792 },
+      customDetails
     };
 
     setComplaints(prev => [newEmergency, ...prev]);
-    addLog(`EMERGENCY TRIGGERED: ${complaintId} - Type: ${hazardType}. Safety alerts broadcasted to nearby grid units.`);
+    addLog(`EMERGENCY: ${complaintId} - Type: ${hazardType}. Crews routed.`);
     return newEmergency;
   };
 
@@ -247,7 +378,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const newOrders = cart.map((item, idx) => {
       const subtotal = item.product.price * item.quantity;
-      const totalPaid = isBulk ? subtotal * 0.90 : subtotal; // 10% Contractor discount
+      const totalPaid = isBulk ? subtotal * 0.90 : subtotal;
       return {
         id: `${orderId}-${idx}`,
         productId: item.product.id,
@@ -272,22 +403,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return prod;
     }));
 
-    addLog(`E-Commerce Order ${orderId} placed. Items: ${orderItemsLogs}. SLA Delivery Target: 10 minutes.`);
+    addLog(`Hyperlocal Order ${orderId} placed (Items: ${orderItemsLogs}). Deliver in 10 minutes.`);
     setCart([]);
   };
 
   const triggerMockOutage = () => {
     const newOutage: Outage = {
       id: 'OUT-' + Math.floor(100 + Math.random() * 900),
-      sectorName: user ? `Sector near ${user.locality}` : 'Sector 5 (Vijay Nagar West)',
+      sectorName: `Sector near ${location.colony}`,
       status: 'Active',
-      reason: 'Transformer Overheating (Summer Load Management)',
+      reason: 'Transformer Overheating (Summer Load management)',
       affectedCustomers: Math.floor(200 + Math.random() * 600),
       estRestorationTime: '90 mins remaining',
       safetyNotice: 'Limit generator usage inside closed structures to avoid carbon monoxide hazard.'
     };
     setOutages(prev => [newOutage, ...prev]);
-    addLog(`Outage Telemetry Alert: New outage reported in ${newOutage.sectorName} due to ${newOutage.reason}.`);
+    addLog(`Substation Telemetry: Outage reported in ${newOutage.sectorName}.`);
   };
 
   // Simulation loop for SLAs and Delivery counts
@@ -301,7 +432,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let callbackTime = Math.max(0, complaint.slaCallbackMinutesRemaining - 1);
         let arrivalTime = Math.max(0, complaint.slaArrivalMinutesRemaining - 1);
 
-        // Progress statuses over time to simulate real resolution workflows
         if (complaint.status === 'Acknowledged' && callbackTime <= 8) {
           nextStatus = 'Callback';
           addLog(`Automated Callback initiated for Complaint ${complaint.id}`);
@@ -316,13 +446,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           addLog(`Complaint ${complaint.id} marked as RESOLVED by technician.`);
         }
 
-        // Simulating GPS coordinates movement closer to center
         let techLoc = complaint.technicianLocation;
         if (techLoc && nextStatus === 'Dispatched') {
-          // move slightly
           techLoc = {
-            lat: techLoc.lat + (22.7533 - techLoc.lat) * 0.1,
-            lng: techLoc.lng + (75.8973 - techLoc.lng) * 0.1,
+            lat: techLoc.lat + (22.6328 - techLoc.lat) * 0.1,
+            lng: techLoc.lng + (75.7792 - techLoc.lng) * 0.1,
           };
         }
 
@@ -361,13 +489,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }));
 
-    }, 6000); // Trigger simulation tick every 6 seconds (represents 1 minute in real-time)
+    }, 6000);
 
     return () => clearInterval(timer);
   }, []);
 
   return (
     <AppContext.Provider value={{
+      theme,
+      toggleTheme,
       user,
       activeTab,
       bills,
@@ -377,6 +507,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cart,
       orders,
       logs,
+      location,
+      gpsAccess,
+      gpsPermission,
+      gpsCoordinates,
+      updateLocation,
+      setGpsAccess,
+      setGpsPermission,
+      aiChatHistory,
+      addAiMessage,
+      clearAiMessages,
       login,
       logout,
       setActiveTab,

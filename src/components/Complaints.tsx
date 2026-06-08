@@ -9,10 +9,13 @@ export const Complaints: React.FC = () => {
   // Form States
   const [category, setCategory] = useState<Complaint['category']>('Outage');
   const [description, setDescription] = useState('');
+  const [customCategoryText, setCustomCategoryText] = useState('');
   
   // Emergency Form States
   const [hazardType, setHazardType] = useState('Fallen Electric Wire');
   const [emgDesc, setEmgDesc] = useState('');
+  const [customHazardText, setCustomHazardText] = useState('');
+  
   const [showEmgBanner, setShowEmgBanner] = useState(false);
   const [activeTab, setActiveTab] = useState<'normal' | 'emergency'>('normal');
 
@@ -20,17 +23,23 @@ export const Complaints: React.FC = () => {
     e.preventDefault();
     if (!description.trim()) return;
     
-    addComplaint(category, description);
+    const finalDetails = category === 'Others' ? customCategoryText : undefined;
+    addComplaint(category, description, finalDetails);
+    
     setDescription('');
-    addLog(`Complaint ticket logged under category ${category}.`);
+    setCustomCategoryText('');
+    addLog(`Standard ticket logged under category: ${category}.`);
   };
 
   const handleSubmitEmergency = (e: React.FormEvent) => {
     e.preventDefault();
     if (!emgDesc.trim()) return;
     
-    triggerEmergency(hazardType, emgDesc);
+    const finalHazard = hazardType === 'Others' ? `Others: ${customHazardText}` : hazardType;
+    triggerEmergency(finalHazard, emgDesc);
+    
     setEmgDesc('');
+    setCustomHazardText('');
     setShowEmgBanner(true);
   };
 
@@ -124,8 +133,23 @@ export const Complaints: React.FC = () => {
                   <option value="Voltage">Voltage Fluctuations (High/Low)</option>
                   <option value="Meter">Smart Meter Failure / Display Fault</option>
                   <option value="Billing">Billing Calculation Discrepancy</option>
+                  <option value="Others">Others (Write Category details below)</option>
                 </select>
               </div>
+
+              {category === 'Others' && (
+                <div className="animate-float">
+                  <label className="block text-cyan-400 mb-1">Specify Custom Category</label>
+                  <input 
+                    type="text" 
+                    value={customCategoryText}
+                    onChange={(e) => setCustomCategoryText(e.target.value)}
+                    placeholder="e.g. Phase line sparking, Cable cut by trees..."
+                    className="w-full bg-slate-900 border border-cyan-500/30 rounded-lg p-2 text-white focus:outline-none focus:border-cyan-500 font-sans"
+                    required
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-slate-400 mb-1">Detail Description</label>
@@ -167,8 +191,23 @@ export const Complaints: React.FC = () => {
                   <option value="Transformer Fire">Transformer Explosion / Fire</option>
                   <option value="Electric Sparks">Heavy Sparking on Pole</option>
                   <option value="Electrical Accident">Public Shock Hazard / Substation Intrusion</option>
+                  <option value="Others">Others (Specify Custom Hazard below)</option>
                 </select>
               </div>
+
+              {hazardType === 'Others' && (
+                <div className="animate-float">
+                  <label className="block text-rose-400 mb-1">Specify Custom Hazard</label>
+                  <input 
+                    type="text" 
+                    value={customHazardText}
+                    onChange={(e) => setCustomHazardText(e.target.value)}
+                    placeholder="e.g. Waterlogging near distribution panel..."
+                    className="w-full bg-slate-900 border border-rose-500/30 rounded-lg p-2 text-white focus:outline-none focus:border-rose-500"
+                    required
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-slate-400 mb-1">Incident Landmark / Details</label>
@@ -209,7 +248,7 @@ export const Complaints: React.FC = () => {
           {complaints.length === 0 ? (
             <div className="glass-card p-8 rounded-xl border border-slate-850 text-center flex flex-col items-center justify-center min-h-[300px]">
               <CheckCircle2 className="w-10 h-10 text-slate-600 mb-3" />
-              <p className="text-xs text-slate-400">No active complaints logged.</p>
+              <p className="text-xs text-slate-400">No open complaints logged.</p>
               <p className="text-[10px] text-slate-500 mt-1">Standard complaints will appear with real-time technicians mapping.</p>
             </div>
           ) : (
@@ -230,6 +269,9 @@ export const Complaints: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-xs text-slate-300 mt-1">{c.description}</p>
+                      {c.customDetails && (
+                        <p className="text-[10px] text-cyan-400 font-mono mt-1">Category Details: {c.customDetails}</p>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <span className="text-[10px] text-slate-500 block font-mono">Created at {c.createdAt}</span>
@@ -305,8 +347,8 @@ export const Complaints: React.FC = () => {
                           <div 
                             className="absolute flex flex-col items-center transition-all duration-1000"
                             style={{
-                              top: `${40 + (c.technicianLocation.lat - 22.75) * 500}%`,
-                              left: `${45 + (c.technicianLocation.lng - 75.89) * 500}%`
+                              top: `${40 + (c.technicianLocation.lat - 22.63) * 500}%`,
+                              left: `${45 + (c.technicianLocation.lng - 75.78) * 500}%`
                             }}
                           >
                             <Navigation className="w-4.5 h-4.5 text-orange-400 fill-orange-400/25 rotate-45" />

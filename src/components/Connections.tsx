@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { FileUp, ShieldCheck, HelpCircle, Loader2, Sparkles, Building, Home, CheckCircle2 } from 'lucide-react';
+import { FileUp, ShieldCheck, HelpCircle, Loader2, Sparkles, Building, Home, CheckCircle2, Camera, Trash2, X } from 'lucide-react';
 
 export const Connections: React.FC = () => {
   const { addLog } = useApp();
@@ -8,46 +8,123 @@ export const Connections: React.FC = () => {
   const [category, setCategory] = useState('Domestic');
   const [loadKw, setLoadKw] = useState('8');
   
-  // Document status
+  // Document states (8)
   const [aadhaarStatus, setAadhaarStatus] = useState<'empty' | 'scanning' | 'verified'>('empty');
+  const [aadhaarPreview, setAadhaarPreview] = useState<string | null>(null);
+  const [aadhaarFileName, setAadhaarFileName] = useState('');
   
   const [deedStatus, setDeedStatus] = useState<'empty' | 'scanning' | 'verified'>('empty');
-  
+  const [deedPreview, setDeedPreview] = useState<string | null>(null);
+  const [deedFileName, setDeedFileName] = useState('');
+
+  // Camera simulation
+  const [cameraTarget, setCameraTarget] = useState<'aadhaar' | 'deed' | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const simulateDocScan = (docType: 'aadhaar' | 'deed') => {
-    if (docType === 'aadhaar') {
+  // File picker handler
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, target: 'aadhaar' | 'deed') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (target === 'aadhaar') {
       setAadhaarStatus('scanning');
-      addLog('Uploading Aadhaar identity documentation. OCR Scanner active...');
-      setTimeout(() => {
-        setAadhaarStatus('verified');
-        addLog('AI document scanner completed: Aadhaar verified. Name matches account profile.');
-      }, 2000);
+      setAadhaarFileName(file.name);
+      addLog(`Uploading identity file: ${file.name}. Initializing OCR scanner...`);
+      
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAadhaarPreview(reader.result as string);
+        setTimeout(() => {
+          setAadhaarStatus('verified');
+          addLog(`AI verification success for ${file.name}. Identity card matches.`);
+        }, 1500);
+      };
+      reader.readAsDataURL(file);
     } else {
       setDeedStatus('scanning');
-      addLog('Uploading Ownership Deed documentation...');
+      setDeedFileName(file.name);
+      addLog(`Uploading property file: ${file.name}. Running AI deed checks...`);
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setDeedPreview(reader.result as string);
+        setTimeout(() => {
+          setDeedStatus('verified');
+          addLog(`AI verification success for ${file.name}. Land registry registry matches user.`);
+        }, 1800);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Camera scanner trigger
+  const handleOpenCamera = (target: 'aadhaar' | 'deed') => {
+    setCameraTarget(target);
+    setCameraActive(true);
+  };
+
+  const handleCaptureSnapshot = () => {
+    if (!cameraTarget) return;
+    setCameraActive(false);
+
+    // Mock captures
+    const mockImage = cameraTarget === 'aadhaar'
+      ? 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="90" height="60" x="5" y="20" rx="4" fill="%231e293b" stroke="%23cbd5e1" stroke-width="2"/%3E%3Ccircle cx="25" cy="50" r="12" fill="%23475569"/%3E%3Crect width="40" height="6" x="45" y="40" fill="%2364748b"/%3E%3Crect width="30" height="6" x="45" y="52" fill="%2364748b"/%3E%3C/svg%3E'
+      : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"%3E%3Crect width="80" height="80" x="10" y="10" rx="3" fill="%23ffffff" stroke="%23475569" stroke-width="2"/%3E%3Cline x1="20" y1="30" x2="80" y2="30" stroke="%23cbd5e1" stroke-width="2"/%3E%3Cline x1="20" y1="50" x2="80" y2="50" stroke="%23cbd5e1" stroke-width="2"/%3E%3Cline x1="20" y1="70" x2="60" y2="70" stroke="%23cbd5e1" stroke-width="2"/%3E%3C/svg%3E';
+
+    if (cameraTarget === 'aadhaar') {
+      setAadhaarStatus('scanning');
+      setAadhaarFileName('Camera_Snapshot_Aadhaar.jpg');
+      setAadhaarPreview(mockImage);
+      addLog('Camera photo snapshot acquired. Running OCR verification...');
+      setTimeout(() => {
+        setAadhaarStatus('verified');
+        addLog('AI verification completed for camera snapshot: Aadhaar verified.');
+      }, 1500);
+    } else {
+      setDeedStatus('scanning');
+      setDeedFileName('Camera_Snapshot_Deed.jpg');
+      setDeedPreview(mockImage);
+      addLog('Camera photo snapshot acquired. Running property registry verification...');
       setTimeout(() => {
         setDeedStatus('verified');
-        addLog('AI document scanner completed: Ownership Deed matches local indexing archives.');
-      }, 2500);
+        addLog('AI verification completed for camera snapshot: Property deed verified.');
+      }, 1800);
+    }
+    setCameraTarget(null);
+  };
+
+  const handleRemoveFile = (target: 'aadhaar' | 'deed') => {
+    if (target === 'aadhaar') {
+      setAadhaarStatus('empty');
+      setAadhaarPreview(null);
+      setAadhaarFileName('');
+      addLog('Aadhaar document removed.');
+    } else {
+      setDeedStatus('empty');
+      setDeedPreview(null);
+      setDeedFileName('');
+      addLog('Deed document removed.');
     }
   };
 
   const handleSubmitApp = (e: React.FormEvent) => {
     e.preventDefault();
     if (aadhaarStatus !== 'verified' || deedStatus !== 'verified') {
-      alert('Please upload and verify all mandatory documents before submission.');
+      alert('Please upload/scan and verify all mandatory documents before submission.');
       return;
     }
     
     setIsSubmitting(true);
-    addLog(`Submitting digitized ${appType === 'new' ? 'New Connection' : 'Load Enhancement'} request. Initializing automated verification...`);
+    addLog(`Submitting digitized connection request. Load: ${loadKw} kW. Category: ${category}`);
     
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSuccess(true);
-      addLog(`Application approved. Connection setup schedule queued. Work Order generated.`);
+      addLog(`Application connection work order registered successfully. Details: ${loadKw} kW.`);
     }, 2000);
   };
 
@@ -62,7 +139,7 @@ export const Connections: React.FC = () => {
             Digitized Grid Connection Portal
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Apply online for new connection drops or load upgrades. Paperless verification completes in minutes.
+            Apply online for new connection drops or load upgrades. Choose files, drag-and-drop, or capture snaps.
           </p>
         </div>
       </div>
@@ -79,14 +156,14 @@ export const Connections: React.FC = () => {
               <div>
                 <h3 className="text-lg font-bold text-white">Application Approved Instantly!</h3>
                 <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1 leading-relaxed">
-                  Your digitized application and credentials have been verified by our AI document pipeline. A field crew dispatcher will visit for meter deployment within 48 hours.
+                  Your digitized connection paperwork has been verified by our AI scan pipelines. A field engineer team will deploy your smart meter drop within 48 hours.
                 </p>
               </div>
               <button 
-                onClick={() => { setIsSuccess(false); setAadhaarStatus('empty'); setDeedStatus('empty'); }}
+                onClick={() => { setIsSuccess(false); setAadhaarStatus('empty'); setDeedStatus('empty'); setAadhaarPreview(null); setDeedPreview(null); }}
                 className="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 font-semibold px-5 py-2.5 rounded-lg text-xs"
               >
-                Apply for another service
+                Apply for another connection drop
               </button>
             </div>
           ) : (
@@ -148,81 +225,151 @@ export const Connections: React.FC = () => {
                 </div>
               </div>
 
-              {/* File upload simulations */}
-              <div className="space-y-3">
+              {/* Uploader files previews triggers (8) */}
+              <div className="space-y-4">
                 <label className="block text-slate-400 mb-1 font-medium">Mandatory Verification Paperwork</label>
                 
-                {/* Aadhaar Upload box */}
-                <div className="p-4 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-slate-800 rounded-lg text-slate-400">
-                      <FileUp className="w-5 h-5" />
+                {/* Aadhaar card uploader */}
+                <div className="p-4 bg-slate-900/60 border border-slate-850 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-slate-800 rounded-lg text-slate-400 shrink-0">
+                        <FileUp className="w-5 h-5" />
+                      </div>
+                      <div className="text-left">
+                        <h4 className="font-bold text-white">Identity Proof (Aadhaar Card)</h4>
+                        <p className="text-[10px] text-slate-500">Support PDF, JPG, PNG, JPEG formats.</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-white">Identity Proof (Aadhaar Card)</h4>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Upload Aadhaar card front/back PDF</p>
-                    </div>
+                    
+                    {aadhaarStatus === 'empty' && (
+                      <div className="flex gap-1.5">
+                        <label className="bg-slate-800 hover:bg-slate-755 text-slate-300 font-bold px-3 py-1.5 rounded text-[10px] cursor-pointer">
+                          Upload File
+                          <input 
+                            type="file" 
+                            accept="image/*,application/pdf" 
+                            className="hidden"
+                            onChange={(e) => handleFileChange(e, 'aadhaar')}
+                          />
+                        </label>
+                        <button 
+                          type="button" 
+                          onClick={() => handleOpenCamera('aadhaar')}
+                          className="bg-slate-800 hover:bg-slate-755 text-slate-300 font-bold px-2 py-1.5 rounded text-[10px] flex items-center gap-1"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          Snap
+                        </button>
+                      </div>
+                    )}
+
+                    {aadhaarStatus === 'scanning' && (
+                      <div className="flex items-center gap-1.5 text-cyan-400 font-mono text-[10px]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        AI OCR Scanning...
+                      </div>
+                    )}
+
+                    {aadhaarStatus === 'verified' && (
+                      <span className="flex items-center gap-1 text-emerald-400 text-[10px] bg-emerald-950/20 px-2 py-1 rounded border border-emerald-800/35 font-bold">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Verified ✓
+                      </span>
+                    )}
                   </div>
-                  
-                  {aadhaarStatus === 'empty' && (
-                    <button 
-                      type="button" 
-                      onClick={() => simulateDocScan('aadhaar')}
-                      className="bg-slate-800 hover:bg-slate-750 text-slate-300 font-semibold px-3 py-1.5 rounded-lg text-[10px]"
-                    >
-                      Choose & Scan
-                    </button>
-                  )}
 
-                  {aadhaarStatus === 'scanning' && (
-                    <div className="flex items-center gap-1.5 text-cyan-400 font-mono text-[10px]">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Scanning API...
+                  {/* Document preview panel */}
+                  {aadhaarPreview && (
+                    <div className="flex items-center justify-between p-2.5 bg-slate-950/80 rounded border border-slate-850 animate-float">
+                      <div className="flex items-center gap-2">
+                        {aadhaarPreview.startsWith('data:image') ? (
+                          <img src={aadhaarPreview} alt="Aadhaar Preview" className="w-12 h-10 object-cover rounded border border-slate-800" />
+                        ) : (
+                          <div className="w-12 h-10 bg-slate-900 border border-slate-800 flex items-center justify-center text-[8px] font-bold text-slate-400">PDF Doc</div>
+                        )}
+                        <span className="text-[10px] text-slate-400 font-mono truncate max-w-[150px]">{aadhaarFileName}</span>
+                      </div>
+                      <button 
+                        type="button" 
+                        onClick={() => handleRemoveFile('aadhaar')}
+                        className="text-slate-500 hover:text-rose-400 p-1.5 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                  )}
-
-                  {aadhaarStatus === 'verified' && (
-                    <span className="flex items-center gap-1 text-emerald-400 text-[10px] bg-emerald-950/20 px-2 py-1 rounded border border-emerald-800/35 font-bold">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Verified ✓
-                    </span>
                   )}
                 </div>
 
-                {/* Deed Upload box */}
-                <div className="p-4 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-slate-800 rounded-lg text-slate-400">
-                      <FileUp className="w-5 h-5" />
+                {/* Deed Property uploader */}
+                <div className="p-4 bg-slate-900/60 border border-slate-850 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-slate-800 rounded-lg text-slate-400 shrink-0">
+                        <FileUp className="w-5 h-5" />
+                      </div>
+                      <div className="text-left">
+                        <h4 className="font-bold text-white">Address Proof (Property Deed)</h4>
+                        <p className="text-[10px] text-slate-500">Support PDF, JPG, PNG, JPEG formats.</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-white">Address Proof (Property Deed/Tax Invoice)</h4>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Upload deed document indicating ownership registry</p>
-                    </div>
+
+                    {deedStatus === 'empty' && (
+                      <div className="flex gap-1.5">
+                        <label className="bg-slate-800 hover:bg-slate-755 text-slate-300 font-bold px-3 py-1.5 rounded text-[10px] cursor-pointer">
+                          Upload File
+                          <input 
+                            type="file" 
+                            accept="image/*,application/pdf" 
+                            className="hidden"
+                            onChange={(e) => handleFileChange(e, 'deed')}
+                          />
+                        </label>
+                        <button 
+                          type="button" 
+                          onClick={() => handleOpenCamera('deed')}
+                          className="bg-slate-800 hover:bg-slate-755 text-slate-300 font-bold px-2 py-1.5 rounded text-[10px] flex items-center gap-1"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          Snap
+                        </button>
+                      </div>
+                    )}
+
+                    {deedStatus === 'scanning' && (
+                      <div className="flex items-center gap-1.5 text-cyan-400 font-mono text-[10px]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        AI OCR Scanning...
+                      </div>
+                    )}
+
+                    {deedStatus === 'verified' && (
+                      <span className="flex items-center gap-1 text-emerald-400 text-[10px] bg-emerald-950/20 px-2 py-1 rounded border border-emerald-800/35 font-bold">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Verified ✓
+                      </span>
+                    )}
                   </div>
 
-                  {deedStatus === 'empty' && (
-                    <button 
-                      type="button" 
-                      onClick={() => simulateDocScan('deed')}
-                      className="bg-slate-800 hover:bg-slate-750 text-slate-300 font-semibold px-3 py-1.5 rounded-lg text-[10px]"
-                    >
-                      Choose & Scan
-                    </button>
-                  )}
-
-                  {deedStatus === 'scanning' && (
-                    <div className="flex items-center gap-1.5 text-cyan-400 font-mono text-[10px]">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      OCR Scanning...
+                  {/* Document preview panel */}
+                  {deedPreview && (
+                    <div className="flex items-center justify-between p-2.5 bg-slate-950/80 rounded border border-slate-850 animate-float">
+                      <div className="flex items-center gap-2">
+                        {deedPreview.startsWith('data:image') ? (
+                          <img src={deedPreview} alt="Deed Preview" className="w-12 h-10 object-cover rounded border border-slate-800" />
+                        ) : (
+                          <div className="w-12 h-10 bg-slate-900 border border-slate-800 flex items-center justify-center text-[8px] font-bold text-slate-400">PDF Doc</div>
+                        )}
+                        <span className="text-[10px] text-slate-400 font-mono truncate max-w-[150px]">{deedFileName}</span>
+                      </div>
+                      <button 
+                        type="button" 
+                        onClick={() => handleRemoveFile('deed')}
+                        className="text-slate-500 hover:text-rose-400 p-1.5 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                  )}
-
-                  {deedStatus === 'verified' && (
-                    <span className="flex items-center gap-1 text-emerald-400 text-[10px] bg-emerald-950/20 px-2 py-1 rounded border border-emerald-800/35 font-bold">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Verified ✓
-                    </span>
                   )}
                 </div>
               </div>
@@ -266,6 +413,45 @@ export const Connections: React.FC = () => {
         </div>
 
       </div>
+
+      {/* Simulated camera capture overlay (8) */}
+      {cameraActive && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="glass-card max-w-sm w-full p-6 rounded-2xl glow-border-cyan space-y-4 relative">
+            <div className="flex justify-between items-center border-b border-slate-850 pb-2">
+              <h3 className="font-bold text-white text-xs uppercase">Device Camera Scan Simulator</h3>
+              <button onClick={() => setCameraActive(false)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            
+            {/* Camera View box */}
+            <div className="relative w-full h-48 bg-slate-950 rounded-lg overflow-hidden border border-slate-800 flex flex-col items-center justify-center p-4">
+              <div className="absolute inset-0 bg-grid-lines opacity-10"></div>
+              
+              {/* Scan target indicator box */}
+              <div className="w-56 h-36 border-2 border-dashed border-cyan-500/60 rounded flex flex-col items-center justify-center relative bg-slate-900/40">
+                <span className="text-[10px] text-cyan-400 font-bold tracking-wider font-mono">POSITION DOCUMENT HERE</span>
+                <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-400"></div>
+                <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-400"></div>
+                <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-400"></div>
+                <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-400"></div>
+                <div className="absolute inset-x-0 top-1/2 h-0.5 bg-cyan-400/50 shadow-cyan-glow animate-pulse"></div>
+              </div>
+            </div>
+
+            <button 
+              type="button" 
+              onClick={handleCaptureSnapshot}
+              className="w-full bg-cyan-500 text-grid-dark font-bold py-2.5 rounded-lg text-xs hover:bg-cyan-400 flex items-center justify-center gap-1.5"
+            >
+              <Camera className="w-4 h-4" />
+              Take Snapshot Scan
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

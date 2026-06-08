@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import type { Bill } from '../context/AppContext';
-import { FileText, Download, CheckCircle, CreditCard, ChevronRight, Zap, QrCode } from 'lucide-react';
+import { FileText, Download, CheckCircle, CreditCard, ChevronRight, Zap, QrCode, X, Printer } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export const Billing: React.FC = () => {
@@ -9,6 +9,9 @@ export const Billing: React.FC = () => {
   const [payingBill, setPayingBill] = useState<Bill | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card'>('upi');
   const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Receipt Preview state (6)
+  const [previewBill, setPreviewBill] = useState<Bill | null>(null);
   
   // Tariff Calculator state
   const [units, setUnits] = useState('150');
@@ -69,7 +72,7 @@ Helpdesk support: support@electricityforall.gov
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    addLog(`Downloaded receipt for bill: ${bill.id}`);
+    addLog(`Downloaded receipt file for bill: ${bill.id}`);
   };
 
   // Tariff calculator helper
@@ -89,6 +92,8 @@ Helpdesk support: support@electricityforall.gov
 
   return (
     <div className="space-y-6">
+      
+      {/* Top Banner */}
       <div className="glass-card p-6 rounded-2xl glow-border-cyan relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-xl"></div>
         <h1 className="text-xl font-bold text-white flex items-center gap-2">
@@ -96,7 +101,7 @@ Helpdesk support: support@electricityforall.gov
           Bills & Payments Portal
         </h1>
         <p className="text-xs text-slate-400 mt-1">
-          Pay invoices instantly and view consumption tariff estimates.
+          Pay invoices instantly, preview receipts, and calculate slab structures.
         </p>
       </div>
 
@@ -147,10 +152,9 @@ Helpdesk support: support@electricityforall.gov
                     </button>
                   ) : (
                     <button 
-                      onClick={() => downloadReceipt(bill)}
-                      className="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 text-xs px-3.5 py-2.5 rounded-lg transition-all flex items-center gap-1.5"
+                      onClick={() => setPreviewBill(bill)}
+                      className="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-cyan-400 text-xs px-3.5 py-2.5 rounded-lg transition-all flex items-center gap-1.5"
                     >
-                      <Download className="w-3.5 h-3.5" />
                       Receipt
                     </button>
                   )}
@@ -223,7 +227,7 @@ Helpdesk support: support@electricityforall.gov
         </div>
       </div>
 
-      {/* UPI Payment Modal (D2 API update verification) */}
+      {/* UPI Payment Modal */}
       {payingBill && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="glass-card w-full max-w-sm p-6 rounded-2xl glow-border-cyan space-y-5 relative">
@@ -253,7 +257,6 @@ Helpdesk support: support@electricityforall.gov
 
             {paymentMethod === 'upi' ? (
               <div className="flex flex-col items-center py-2 space-y-3">
-                {/* Simulated payment gateway QR Code */}
                 <div className="w-32 h-32 bg-white p-2 rounded-lg border border-slate-800 flex items-center justify-center">
                   <div className="w-full h-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center relative">
                     <span className="text-[10px] text-slate-500 font-bold tracking-widest font-mono">UPI QR</span>
@@ -311,6 +314,93 @@ Helpdesk support: support@electricityforall.gov
           </div>
         </div>
       )}
+
+      {/* Dual Panel Receipt Preview Modal (6) */}
+      {previewBill && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="glass-card w-full max-w-lg p-6 rounded-2xl glow-border-cyan relative space-y-4">
+            
+            <div className="flex justify-between items-center border-b border-slate-850 pb-2.5">
+              <h3 className="font-bold text-white text-base">Receipt Preview Desk</h3>
+              <button 
+                onClick={() => setPreviewBill(null)}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Receipt layout container */}
+            <div className="bg-slate-950/70 border border-slate-850 rounded-xl p-5 font-mono text-[11px] leading-relaxed text-slate-300 space-y-4 max-h-[360px] overflow-y-auto">
+              <div className="text-center border-b border-dashed border-slate-800 pb-3">
+                <h4 className="font-bold text-white text-sm">ELECTRICITY FOR ALL</h4>
+                <p className="text-[10px] text-slate-500">Government Smart Grid Portal</p>
+                <p className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider mt-1">Payment Status: PAID</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-y-1.5 text-xs">
+                <span className="text-slate-500">Invoice ID:</span>
+                <span className="text-white font-bold">{previewBill.id}</span>
+
+                <span className="text-slate-500">Billing Period:</span>
+                <span className="text-white">{previewBill.billingMonth}</span>
+
+                <span className="text-slate-500">Customer Name:</span>
+                <span className="text-white">{user?.name}</span>
+
+                <span className="text-slate-500">Account No:</span>
+                <span className="text-white">{user?.accountNo}</span>
+
+                <span className="text-slate-500">Meter Serial:</span>
+                <span className="text-white">{user?.meterNo}</span>
+
+                <span className="text-slate-500">Area Sector:</span>
+                <span className="text-white">{user?.address}</span>
+              </div>
+
+              <div className="border-t border-dashed border-slate-800 pt-3 space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Consumptions Cost:</span>
+                  <span className="text-white">₹{(previewBill.amount - 150).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Fixed Grid Meter Charge:</span>
+                  <span className="text-white">₹150.00</span>
+                </div>
+                <div className="flex justify-between text-xs font-bold text-white border-t border-slate-900 pt-2">
+                  <span>Grand Total Paid:</span>
+                  <span className="text-cyan-400">₹{previewBill.amount.toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div className="border-t border-dashed border-slate-800 pt-3 text-[10px] text-slate-500 space-y-1 font-mono">
+                <p>Transaction ID: {previewBill.transactionId || 'N/A'}</p>
+                <p>Processed On: {previewBill.paymentTimestamp || 'N/A'}</p>
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex gap-2 font-semibold">
+              <button
+                onClick={() => window.print()}
+                className="w-1/2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 py-2.5 rounded-lg text-xs flex items-center justify-center gap-1.5"
+              >
+                <Printer className="w-4 h-4" />
+                Print Layout
+              </button>
+              <button
+                onClick={() => downloadReceipt(previewBill)}
+                className="w-1/2 bg-cyan-500 hover:bg-cyan-400 text-grid-dark py-2.5 rounded-lg text-xs flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-4 h-4" />
+                Download Document
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
