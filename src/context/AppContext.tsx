@@ -31,6 +31,12 @@ export interface Outage {
   affectedCustomers: number;
   estRestorationTime: string;
   safetyNotice?: string;
+  lat?: number;
+  lng?: number;
+  city?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
 }
 
 export interface Complaint {
@@ -170,6 +176,7 @@ export interface PanIndiaLocation {
   town: string;
   village: string;
   colony: string;
+  pincode?: string;
 }
 
 export interface ChatMessage {
@@ -231,6 +238,7 @@ interface AppContextType {
   updateLocation: (loc: Partial<PanIndiaLocation>) => void;
   setGpsAccess: (access: boolean) => void;
   setGpsPermission: (perm: 'default' | 'granted' | 'denied') => void;
+  setGpsCoordinates: (coords: { lat: number; lng: number } | null) => void;
   
   // AI Agent Session Memory
   aiChatHistory: ChatMessage[];
@@ -312,18 +320,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     city: 'Indore',
     town: 'Indore City',
     village: 'N/A (Urban Grid)',
-    colony: 'Vijay Nagar'
+    colony: 'Vijay Nagar',
+    pincode: '452010'
   });
   const [gpsAccess, setGpsAccess] = useState<boolean>(true);
   const [gpsPermission, setGpsPermission] = useState<'default' | 'granted' | 'denied'>('granted');
-  const [gpsCoordinates] = useState<{ lat: number; lng: number } | null>({ lat: 22.6328549, lng: 75.7792879 });
+  const [gpsCoordinates, setGpsCoordinates] = useState<{ lat: number; lng: number } | null>({ lat: 22.6328549, lng: 75.7792879 });
 
   const updateLocation = (locData: Partial<PanIndiaLocation>) => {
     setLocation(prev => {
       const next = { ...prev, ...locData };
-      addLog(`User updated location profile: ${next.colony}, ${next.city}, ${next.state}.`);
+      addLog(`User updated location profile: ${next.colony || ''}, ${next.city}, ${next.state}.`);
       return next;
     });
+  };
+
+  const generateMockOutages = (loc: PanIndiaLocation, coords: { lat: number; lng: number }): Outage[] => {
+    const baseLat = coords?.lat || 22.6328;
+    const baseLng = coords?.lng || 75.7792;
+    return [
+      {
+        id: `OUT-${loc.city.slice(0, 3).toUpperCase()}-1`,
+        sectorName: `${loc.colony || 'Vijay Nagar'} Substation Alpha`,
+        status: 'Active',
+        reason: 'Transformer Overload Fault',
+        affectedCustomers: 340,
+        estRestorationTime: '45 mins remaining',
+        safetyNotice: `High voltage warning in ${loc.colony || 'Vijay Nagar'} Sector A. Avoid power grids.`,
+        lat: baseLat + 0.003,
+        lng: baseLng - 0.004,
+        city: loc.city,
+        district: loc.district,
+        state: loc.state,
+        pincode: loc.pincode
+      },
+      {
+        id: `OUT-${loc.city.slice(0, 3).toUpperCase()}-2`,
+        sectorName: `${loc.town || 'Indore City'} Substation Beta`,
+        status: 'Scheduled',
+        reason: 'Preventative Grid Stringing & Upgrade',
+        affectedCustomers: 780,
+        estRestorationTime: 'Tomorrow 09:00 AM - 12:00 PM',
+        safetyNotice: 'Expect brief voltage fluctuations. Keep computing equipment unplugged.',
+        lat: baseLat - 0.005,
+        lng: baseLng + 0.006,
+        city: loc.city,
+        district: loc.district,
+        state: loc.state,
+        pincode: loc.pincode
+      },
+      {
+        id: `OUT-${loc.city.slice(0, 3).toUpperCase()}-3`,
+        sectorName: `${loc.district} Grid Center`,
+        status: 'Resolved',
+        reason: 'Faulty Insulator Replacements',
+        affectedCustomers: 1200,
+        estRestorationTime: 'Restored 15 mins ago',
+        lat: baseLat + 0.008,
+        lng: baseLng + 0.002,
+        city: loc.city,
+        district: loc.district,
+        state: loc.state,
+        pincode: loc.pincode
+      }
+    ];
   };
 
   // Chat Memory (3)
@@ -347,11 +407,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     { id: 'BILL-0426', billingMonth: 'April 2026', amount: 2100.00, dueDate: '2026-04-20', status: 'Paid', transactionId: 'TXN-1039847192', paymentTimestamp: '2026-04-15 04:32 PM' }
   ]);
 
-  const [outages, setOutages] = useState<Outage[]>([
-    { id: 'OUT-1', sectorName: 'Vijay Nagar Sector 4', status: 'Active', reason: 'Transformer Breakdown (Grid Overload)', affectedCustomers: 450, estRestorationTime: '45 mins remaining', safetyNotice: 'Avoid touching any metallic fences near sub-station 4B.' },
-    { id: 'OUT-2', sectorName: 'Palasia Substation Grid', status: 'Scheduled', reason: 'Preventative Maintenance & Line Stringing', affectedCustomers: 1200, estRestorationTime: 'Tomorrow 10:00 AM - 01:00 PM', safetyNotice: 'Keep heavy appliances turned off during maintenance hours to prevent voltage surges.' },
-    { id: 'OUT-3', sectorName: 'Scheme 54 Annapurna', status: 'Resolved', reason: 'Substation Circuit Breaker Replacement', affectedCustomers: 850, estRestorationTime: 'Restored 30 mins ago' }
-  ]);
+  const [outages, setOutages] = useState<Outage[]>([]);
+
+  useEffect(() => {
+    const coords = gpsCoordinates || { lat: 22.6328549, lng: 75.7792879 };
+    setOutages(generateMockOutages(location, coords));
+    addLog(`Grid outages synced for ${location.city || 'Indore'}, ${location.district || 'Indore'}, ${location.state}.`);
+  }, [location, gpsCoordinates]);
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [products, setProducts] = useState<Product[]>(() => {
@@ -632,14 +694,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
 
   const triggerMockOutage = () => {
+    const baseLat = gpsCoordinates?.lat || 22.6328;
+    const baseLng = gpsCoordinates?.lng || 75.7792;
     const newOutage: Outage = {
       id: 'OUT-' + Math.floor(100 + Math.random() * 900),
-      sectorName: `Sector near ${location.colony}`,
+      sectorName: `Sector near ${location.colony || 'Vijay Nagar'}`,
       status: 'Active',
       reason: 'Transformer Overheating (Summer Load management)',
       affectedCustomers: Math.floor(200 + Math.random() * 600),
       estRestorationTime: '90 mins remaining',
-      safetyNotice: 'Limit generator usage inside closed structures to avoid carbon monoxide hazard.'
+      safetyNotice: 'Limit generator usage inside closed structures to avoid carbon monoxide hazard.',
+      lat: baseLat + (Math.random() - 0.5) * 0.008,
+      lng: baseLng + (Math.random() - 0.5) * 0.008,
+      city: location.city,
+      district: location.district,
+      state: location.state,
+      pincode: location.pincode
     };
     setOutages(prev => [newOutage, ...prev]);
     addLog(`Substation Telemetry: Outage reported in ${newOutage.sectorName}.`);
@@ -758,6 +828,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateLocation,
       setGpsAccess,
       setGpsPermission,
+      setGpsCoordinates,
       aiChatHistory,
       addAiMessage,
       clearAiMessages,

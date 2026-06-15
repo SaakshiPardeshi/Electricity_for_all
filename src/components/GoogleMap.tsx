@@ -6,7 +6,7 @@ interface Marker {
   id: string;
   position: { lat: number; lng: number };
   label: string;
-  iconType?: 'supplier' | 'user' | 'technician' | 'job';
+  iconType?: 'supplier' | 'user' | 'technician' | 'job' | 'outage-active' | 'outage-scheduled' | 'outage-resolved';
 }
 
 interface Route {
@@ -23,6 +23,7 @@ interface GoogleMapProps {
   coverageCenter?: { lat: number; lng: number };
   interactiveSelect?: boolean;
   onLocationSelect?: (loc: { address: string; lat: number; lng: number }) => void;
+  onMarkerClick?: (markerId: string) => void;
   height?: string;
 }
 
@@ -48,9 +49,10 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
   coverageCenter,
   interactiveSelect = false,
   onLocationSelect,
+  onMarkerClick,
   height = '320px'
 }) => {
-  const { googleMapsApiKey, addLog } = useApp();
+  const { googleMapsApiKey, addLog, theme } = useApp();
   const [googleMapsLoaded, setGoogleMapsLoaded] = useState(false);
   const [mapCenter, setMapCenter] = useState(center);
   const [draggablePin, setDraggablePin] = useState<{ lat: number; lng: number } | null>(null);
@@ -106,21 +108,33 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
     if (!googleMapsLoaded || !mapRef.current || !(window as any).google) return;
     const google = (window as any).google;
 
+    const mapStyles = theme === 'light' ? [
+      { elementType: 'geometry', stylers: [{ color: '#f8fafc' }] },
+      { elementType: 'labels.text.stroke', stylers: [{ color: '#f8fafc' }] },
+      { elementType: 'labels.text.fill', stylers: [{ color: '#334155' }] },
+      { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#1e293b' }] },
+      { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#0891b2' }] },
+      { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
+      { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#cbd5e1' }] },
+      { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#475569' }] },
+      { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#bae6fd' }] }
+    ] : [
+      { elementType: 'geometry', stylers: [{ color: '#0b0f19' }] },
+      { elementType: 'labels.text.stroke', stylers: [{ color: '#0b0f19' }] },
+      { elementType: 'labels.text.fill', stylers: [{ color: '#64748b' }] },
+      { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#f8fafc' }] },
+      { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#06b6d4' }] },
+      { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
+      { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0f172a' }] },
+      { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
+      { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#030712' }] }
+    ];
+
     // Initialize Map
     const map = new google.maps.Map(mapRef.current, {
       center: mapCenter,
       zoom: zoom,
-      styles: [
-        { elementType: 'geometry', stylers: [{ color: '#0b0f19' }] },
-        { elementType: 'labels.text.stroke', stylers: [{ color: '#0b0f19' }] },
-        { elementType: 'labels.text.fill', stylers: [{ color: '#64748b' }] },
-        { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#f8fafc' }] },
-        { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#06b6d4' }] },
-        { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
-        { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0f172a' }] },
-        { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
-        { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#030712' }] }
-      ],
+      styles: mapStyles,
       disableDefaultUI: true,
       zoomControl: true,
       mapTypeControl: false
@@ -170,13 +184,39 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
 
     // Add Props Markers
     markers.forEach(item => {
+      let iconSymbol = undefined;
+      if (google.maps && google.maps.SymbolPath) {
+        let fillColor = '#06b6d4'; // default
+        if (item.iconType === 'supplier') fillColor = '#10b981';
+        else if (item.iconType === 'technician') fillColor = '#f97316';
+        else if (item.iconType === 'job') fillColor = '#ef4444';
+        else if (item.iconType === 'outage-active') fillColor = '#f43f5e';
+        else if (item.iconType === 'outage-scheduled') fillColor = '#f59e0b';
+        else if (item.iconType === 'outage-resolved') fillColor = '#10b981';
+        
+        iconSymbol = {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: fillColor,
+          fillOpacity: 0.9,
+          strokeColor: '#ffffff',
+          strokeWeight: 1.5,
+          scale: 9
+        };
+      }
+
       const gMarker = new google.maps.Marker({
         position: item.position,
         map: map,
         title: item.label,
-        label: {
+        icon: iconSymbol,
+        label: iconSymbol ? undefined : {
           text: item.label.slice(0, 1),
           color: '#ffffff'
+        }
+      });
+      gMarker.addListener('click', () => {
+        if (onMarkerClick) {
+          onMarkerClick(item.id);
         }
       });
       mapsMarkers.current.push(gMarker);
@@ -369,7 +409,9 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
 
       {/* Map display screen */}
       <div 
-        className="w-full rounded-xl border border-slate-850 overflow-hidden bg-slate-950 relative flex items-center justify-center shadow-inner"
+        className={`w-full rounded-xl border overflow-hidden relative flex items-center justify-center shadow-inner ${
+          theme === 'light' ? 'border-slate-300 bg-white' : 'border-slate-850 bg-slate-950'
+        }`}
         style={{ height }}
       >
         {googleMapsLoaded ? (
@@ -377,20 +419,26 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
           <div ref={mapRef} className="w-full h-full" />
         ) : (
           /* High-Fidelity Simulator fall-back */
-          <div className="w-full h-full bg-slate-950 relative select-none overflow-hidden">
+          <div className={`w-full h-full relative select-none overflow-hidden ${
+            theme === 'light' ? 'bg-slate-50' : 'bg-slate-950'
+          }`}>
             {/* Custom Grid Map background */}
             <div className="absolute inset-0 bg-grid-lines opacity-10"></div>
             
             {/* Compass and Status overlay indicators */}
-            <div className="absolute top-3 left-3 bg-slate-950/80 border border-slate-850 px-2.5 py-1 rounded-md text-[9px] font-mono text-cyan-400 flex items-center gap-1.5 z-10">
-              <span className="w-2 h-2 rounded-full bg-cyan-500 animate-ping"></span>
+            <div className={`absolute top-3 left-3 border px-2.5 py-1 rounded-md text-[9px] font-mono flex items-center gap-1.5 z-10 ${
+              theme === 'light' ? 'bg-white border-slate-200 text-cyan-600' : 'bg-slate-950/80 border-slate-850 text-cyan-400'
+            }`}>
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-ping"></span>
               HYBRID SIMULATION MAP ACTIVE
             </div>
 
             {/* Coverage radius overlay */}
             {coverageRadius && (
               <div 
-                className="absolute border border-emerald-500/30 bg-emerald-500/10 rounded-full pointer-events-none transition-all duration-300 flex items-center justify-center"
+                className={`absolute border rounded-full pointer-events-none transition-all duration-300 flex items-center justify-center ${
+                  theme === 'light' ? 'border-emerald-300 bg-emerald-500/5' : 'border-emerald-500/30 bg-emerald-500/10'
+                }`}
                 style={{
                   top: '50%',
                   left: '50%',
@@ -399,7 +447,9 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
                   height: `${coverageRadius * 60}px`,
                 }}
               >
-                <span className="text-[8px] text-emerald-400 font-bold bg-slate-950/80 px-1 border border-emerald-900/30 rounded font-mono uppercase tracking-wide">
+                <span className={`text-[8px] font-bold px-1 border rounded font-mono uppercase tracking-wide ${
+                  theme === 'light' ? 'bg-white border-emerald-200 text-emerald-600' : 'bg-slate-950/80 border-emerald-900/30 text-emerald-400'
+                }`}>
                   Coverage: {coverageRadius} mi radius
                 </span>
               </div>
@@ -408,8 +458,6 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
             {/* SVG Routing paths */}
             <svg className="absolute inset-0 w-full h-full pointer-events-none">
               {routes.map((route, idx) => {
-                // Mock layout: center of screen represents mapCenter
-                // Calculate position relative to mapCenter
                 const startX = 200 + (route.start.lng - mapCenter.lng) * 8000;
                 const startY = 150 - (route.start.lat - mapCenter.lat) * 8000;
                 const endX = 200 + (route.end.lng - mapCenter.lng) * 8000;
@@ -422,14 +470,14 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
                       y1={startY} 
                       x2={endX} 
                       y2={endY} 
-                      stroke="#06b6d4" 
+                      stroke={theme === 'light' ? '#0891b2' : '#06b6d4'} 
                       strokeWidth="3.5" 
                       strokeDasharray="6,4"
                       className="animate-pulse"
                     />
                     <path
                       d={`M ${startX} ${startY} L ${endX} ${endY}`}
-                      stroke="#10b981"
+                      stroke={theme === 'light' ? '#16a34a' : '#10b981'}
                       strokeWidth="2"
                       strokeLinecap="round"
                       fill="none"
@@ -442,25 +490,35 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
             {/* Map center selection crosshair pin */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none z-10">
               <MapPin className="w-6 h-6 text-rose-500 fill-rose-500/20 drop-shadow-md animate-bounce" />
-              <span className="bg-slate-900 border border-slate-800 text-[8px] font-bold text-white px-1 py-0.5 rounded shadow-lg mt-0.5 whitespace-nowrap">
+              <span className={`border text-[8px] font-bold px-1 py-0.5 rounded shadow-lg mt-0.5 whitespace-nowrap ${
+                theme === 'light' ? 'bg-white border-slate-300 text-slate-800' : 'bg-slate-900 border border-slate-800 text-white'
+              }`}>
                 {draggablePin ? 'SELECTED LOCATION' : 'MAP CENTER'}
               </span>
             </div>
 
             {/* Markers rendering */}
             {markers.map((m, idx) => {
-              // Convert coordinate offsets to pixel offsets
               const x = 200 + (m.position.lng - mapCenter.lng) * 8000;
               const y = 150 - (m.position.lat - mapCenter.lat) * 8000;
               
               const isSupplier = m.iconType === 'supplier';
               const isTech = m.iconType === 'technician';
               const isJob = m.iconType === 'job';
-              const color = isSupplier ? 'text-emerald-400' : isTech ? 'text-orange-400' : isJob ? 'text-rose-400' : 'text-cyan-400';
-              const bg = isSupplier ? 'bg-emerald-950/90' : isTech ? 'bg-orange-950/90' : isJob ? 'bg-rose-950/90' : 'bg-cyan-950/90';
-              const border = isSupplier ? 'border-emerald-500/30' : isTech ? 'border-orange-500/30' : isJob ? 'border-rose-500/30' : 'border-cyan-500/30';
+              const isOutageActive = m.iconType === 'outage-active';
+              const isOutageScheduled = m.iconType === 'outage-scheduled';
+              const isOutageResolved = m.iconType === 'outage-resolved';
+              
+              const color = theme === 'light'
+                ? (isSupplier ? 'text-emerald-700' : isTech ? 'text-orange-700' : isJob ? 'text-rose-700' : isOutageActive ? 'text-rose-700' : isOutageScheduled ? 'text-amber-700' : isOutageResolved ? 'text-emerald-700' : 'text-cyan-700')
+                : (isSupplier ? 'text-emerald-400' : isTech ? 'text-orange-400' : isJob ? 'text-rose-400' : isOutageActive ? 'text-rose-400' : isOutageScheduled ? 'text-amber-400' : isOutageResolved ? 'text-emerald-400' : 'text-cyan-400');
+              const bg = theme === 'light'
+                ? 'bg-white/95'
+                : (isSupplier ? 'bg-emerald-950/90' : isTech ? 'bg-orange-950/90' : isJob ? 'bg-rose-950/90' : isOutageActive ? 'bg-rose-950/90' : isOutageScheduled ? 'bg-amber-950/90' : isOutageResolved ? 'bg-emerald-950/90' : 'bg-cyan-950/90');
+              const border = theme === 'light'
+                ? 'border-slate-300'
+                : (isSupplier ? 'border-emerald-500/30' : isTech ? 'border-orange-500/30' : isJob ? 'border-rose-500/30' : isOutageActive ? 'border-rose-500/30' : isOutageScheduled ? 'border-amber-500/30' : isOutageResolved ? 'border-emerald-500/30' : 'border-cyan-500/30');
 
-              // Lock within canvas boundaries
               const clampedX = Math.max(20, Math.min(380, x));
               const clampedY = Math.max(20, Math.min(280, y));
 
@@ -469,9 +527,16 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
                   key={idx}
                   className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer hover:scale-105 transition-transform"
                   style={{ left: `${clampedX}px`, top: `${clampedY}px` }}
+                  onClick={() => {
+                    if (onMarkerClick) {
+                      onMarkerClick(m.id);
+                    }
+                  }}
                 >
                   <MapPin className={`w-5 h-5 ${color} drop-shadow`} />
-                  <span className={`px-1.5 py-0.5 rounded border ${border} ${bg} text-[7.5px] font-mono text-white tracking-wide mt-0.5 uppercase whitespace-nowrap`}>
+                  <span className={`px-1.5 py-0.5 rounded border ${border} ${bg} text-[7.5px] font-mono font-semibold tracking-wide mt-0.5 uppercase whitespace-nowrap ${
+                    theme === 'light' ? 'text-slate-800' : 'text-white'
+                  }`}>
                     {m.label}
                   </span>
                 </div>
@@ -487,14 +552,13 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
                   const x = e.clientX - rect.left;
                   const y = e.clientY - rect.top;
                   
-                  // Translate pixel offsets back to coordinates
                   const lng = mapCenter.lng + (x - 200) / 8000;
                   const lat = mapCenter.lat - (y - 150) / 8000;
                   
                   setDraggablePin({ lat, lng });
                   if (onLocationSelect) {
                     onLocationSelect({ 
-                      address: `Indore Locality Coordinates Pin: (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+                      address: `Pin Coordinates: (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
                       lat,
                       lng
                     });
@@ -505,10 +569,12 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
 
             {/* Distance HUD Overlay */}
             {activeRouteData && (
-              <div className="absolute bottom-3 right-3 bg-slate-950/90 border border-slate-850 p-2.5 rounded-lg font-mono text-[9px] text-left space-y-1 z-10 flex flex-col glow-border-cyan shadow-xl">
+              <div className={`absolute bottom-3 right-3 border p-2.5 rounded-lg font-mono text-[9px] text-left space-y-1 z-10 flex flex-col shadow-xl ${
+                theme === 'light' ? 'bg-white border-slate-200 text-slate-800' : 'bg-slate-950/90 border border-slate-850 text-white'
+              }`}>
                 <span className="text-[8px] text-slate-500 block uppercase font-mono">Route Navigation Info</span>
-                <span className="text-white">Estimated Distance: <strong className="text-cyan-400 font-bold">{activeRouteData.distance} mi</strong></span>
-                <span className="text-white">Estimated Travel Time: <strong className="text-emerald-400 font-bold">~{activeRouteData.duration} mins</strong></span>
+                <span>Estimated Distance: <strong className="text-cyan-600 font-bold">{activeRouteData.distance} mi</strong></span>
+                <span>Estimated Travel Time: <strong className="text-emerald-600 font-bold">~{activeRouteData.duration} mins</strong></span>
               </div>
             )}
           </div>

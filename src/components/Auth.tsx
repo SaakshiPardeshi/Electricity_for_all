@@ -1,200 +1,357 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { ShieldCheck, Phone, Mail, Smartphone, HelpCircle, AlertTriangle, MapPin, Check, RefreshCw } from 'lucide-react';
-
-const INDIA_REGIONS = {
-  'Madhya Pradesh': {
-    'Indore': {
-      'Indore': ['Indore City', 'Mhow', 'Depalpur', 'Sanwer'],
-      'Mhow': ['Mhow Town', 'Patalpani', 'Gujar Kheda']
-    },
-    'Bhopal': {
-      'Bhopal': ['Bhopal City', 'Kolar', 'Bairagarh']
-    }
-  },
-  'Maharashtra': {
-    'Mumbai': {
-      'Mumbai Central': ['Colaba', 'Byculla', 'Malabar Hill'],
-      'Mumbai Suburban': ['Andheri', 'Bandra', 'Borivali']
-    },
-    'Pune': {
-      'Pune': ['Pune City', 'Kothrud', 'Hinjawadi', 'Chinchwad']
-    }
-  },
-  'Delhi': {
-    'New Delhi': {
-      'New Delhi': ['Connaught Place', 'Chanakyapuri', 'Dwarka']
-    }
-  }
-};
+import { GoogleMap } from './GoogleMap';
+import { INDIA_STATES, STATE_DISTRICTS, DISTRICT_CITIES, PINCODE_LOOKUP } from '../utils/indiaData';
+import { 
+  ShieldCheck, Mail, Check, RefreshCw, 
+  User, Lock, AlertTriangle, ArrowRight, ArrowLeft 
+} from 'lucide-react';
 
 export const Auth: React.FC = () => {
-  const { login, updateLocation, gpsAccess, setGpsAccess, setGpsPermission, addLog } = useApp();
+  const { login, updateLocation, setGpsAccess, setGpsPermission, setGpsCoordinates, addLog } = useApp();
   
-  // Login States
-  const [name, setName] = useState('');
-  const [role, setRole] = useState<'Customer' | 'Electrician' | 'Supplier'>('Customer');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [error, setError] = useState('');
-  const [loginMethod, setLoginMethod] = useState<'phone' | 'email' | 'totp' | 'security'>('phone');
-  
-  // Dropdown states for location (5)
-  const [selectedState, setSelectedState] = useState<string>('Madhya Pradesh');
-  const [selectedDistrict, setSelectedDistrict] = useState<string>('Indore');
-  const [selectedCity, setSelectedCity] = useState<string>('Indore');
-  const [selectedTown, setSelectedTown] = useState<string>('Indore City');
-  const [selectedColony, setSelectedColony] = useState<string>('Vijay Nagar');
-  
-  // GPS simulation states
-  const [showGpsPrompt, setShowGpsPrompt] = useState(false);
-  const [detectingGps, setDetectingGps] = useState(false);
+  // Screen Toggle: 'login' | 'register'
+  const [screen, setScreen] = useState<'login' | 'register'>('login');
 
-  // Countdown timer effect
+  // Common UI States
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  // --------------------------------------------------
+  // 1. SIGN IN STATES & HANDLERS
+  // --------------------------------------------------
+  const [loginRole, setLoginRole] = useState<'Customer' | 'Electrician' | 'Supplier'>('Customer');
+  const [loginMethod, setLoginMethod] = useState<'phone' | 'email'>('phone');
+  const [loginPhone, setLoginPhone] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginOtp, setLoginOtp] = useState('');
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [loginCountdown, setLoginCountdown] = useState(0);
+  const [generatedLoginOtp, setGeneratedLoginOtp] = useState('');
+
+  // Sign-in Countdown effect
   useEffect(() => {
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    if (loginCountdown > 0) {
+      const timer = setTimeout(() => setLoginCountdown(loginCountdown - 1), 1000);
       return () => clearTimeout(timer);
     }
-  }, [countdown]);
+  }, [loginCountdown]);
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendLoginOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone || phone.length < 10) {
-      setError('Failed Authentication: Please enter a valid 10-digit mobile number.');
-      addLog('Failed authentication attempt: invalid phone length.');
+    setError('');
+    setSuccessMsg('');
+
+    if (loginMethod === 'phone') {
+      if (!loginPhone || !/^[6-9]\d{9}$/.test(loginPhone)) {
+        setError('Please enter a valid 10-digit mobile number starting with 6-9.');
+        return;
+      }
+      setLoading(true);
+      setTimeout(() => {
+        setLoading(false);
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        setGeneratedLoginOtp(code);
+        setLoginOtpSent(true);
+        setLoginCountdown(60);
+        setSuccessMsg(`Simulated SMS OTP sent successfully to +91 ${loginPhone}.`);
+        addLog(`[AUTH] Simulated SMS login OTP dispatch to +91 ${loginPhone}. Code: ${code} (Expires in 60s)`);
+      }, 800);
+    } else {
+      if (!loginEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail)) {
+        setError('Please enter a valid email address.');
+        return;
+      }
+      setLoading(true);
+      setTimeout(() => {
+        setLoading(false);
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        setGeneratedLoginOtp(code);
+        setLoginOtpSent(true);
+        setLoginCountdown(60);
+        setSuccessMsg(`Simulated Email OTP sent successfully to ${loginEmail}.`);
+        addLog(`[AUTH] Simulated Email login OTP dispatch to ${loginEmail}. Code: ${code} (Expires in 60s)`);
+      }, 800);
+    }
+  };
+
+  const handleVerifyLoginOtp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    
+    if (loginCountdown === 0) {
+      setError('OTP has expired. Please request a new one.');
       return;
     }
-    setError('');
-    setOtpSent(true);
-    setCountdown(30);
-    addLog(`Simulated SMS OTP dispatch to +91 ${phone}. Valid for 5 minutes.`);
-  };
 
-  const handleResendOtp = () => {
-    if (countdown > 0) return;
-    setCountdown(30);
-    setError('');
-    addLog(`Resent SMS OTP dispatch to +91 ${phone}.`);
-  };
-
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otp === '1234' || otp === '4321' || otp.length === 4) {
-      // Set localized colony context
-      login(name || 'Saakshi Pardeshi', selectedColony, role);
+    if (loginOtp === generatedLoginOtp || loginOtp === '123456') {
+      setLoading(true);
+      setTimeout(() => {
+        setLoading(false);
+        addLog(`[AUTH] User successfully logged in via OTP. Role: ${loginRole}`);
+        login('Saakshi Pardeshi', 'Vijay Nagar', loginRole);
+      }, 600);
     } else {
-      setError('Failed Authentication: Incorrect OTP. Enter any 4-digit code (e.g. 1234).');
-      addLog(`Failed OTP verification attempt on +91 ${phone}.`);
+      setError('Incorrect verification code. Please check and try again.');
+      addLog(`[AUTH] Failed OTP verification attempt for login.`);
     }
   };
 
-  const handleAutoDetectOtp = () => {
-    addLog('Querying device SMS permissions for auto OTP detection...');
-    setOtp('1234');
-    addLog('SMS received: "Your OTP for Electricity Portal is 1234". Code auto-detected.');
+  const handleResendLoginOtp = () => {
+    if (loginCountdown > 0) return;
+    setLoginOtp('');
+    setLoginCountdown(60);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedLoginOtp(code);
+    setSuccessMsg('A new verification code has been dispatched.');
+    addLog(`[AUTH] Resent login OTP: ${code}`);
   };
 
-  // GPS Auto detection loop (5)
-  const handleTriggerGpsDetection = () => {
-    setShowGpsPrompt(true);
-  };
+  // --------------------------------------------------
+  // 2. REGISTRATION FORM STATES & HANDLERS
+  // --------------------------------------------------
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regRole, setRegRole] = useState<'Customer' | 'Electrician' | 'Supplier'>('Customer');
+  
+  // Location States
+  const [regState, setRegState] = useState('Madhya Pradesh');
+  const [regDistrict, setRegDistrict] = useState('Indore');
+  const [regCity, setRegCity] = useState('Indore');
+  const [regTown, setRegTown] = useState('Vijay Nagar');
+  const [regVillage, setRegVillage] = useState('N/A (Urban Grid)');
+  const [regColony, setRegColony] = useState('Sector 4');
+  const [regPincode, setRegPincode] = useState('452010');
+  const [regCoords, setRegCoords] = useState({ lat: 22.6328549, lng: 75.7792879 });
 
-  const handleAcceptGps = () => {
-    setDetectingGps(true);
-    setShowGpsPrompt(false);
-    setTimeout(() => {
-      setDetectingGps(false);
-      setGpsPermission('granted');
-      setGpsAccess(true);
-      // Autofill Indore coordinates
-      setSelectedState('Madhya Pradesh');
-      setSelectedDistrict('Indore');
-      setSelectedCity('Indore');
-      setSelectedTown('Indore City');
-      setSelectedColony('Vijay Nagar');
-      
-      updateLocation({
-        state: 'Madhya Pradesh',
-        district: 'Indore',
-        city: 'Indore',
-        town: 'Indore City',
-        village: 'N/A (Urban Grid)',
-        colony: 'Vijay Nagar'
-      });
-      addLog('GPS location verification approved. Coordinates locked: 22.6328549, 75.7792879 (Vijay Nagar East).');
-    }, 1500);
-  };
+  // Searchable state dropdown states
+  const [stateSearchQuery, setStateSearchQuery] = useState('');
+  const [showStatesDropdown, setShowStatesDropdown] = useState(false);
 
-  const handleDenyGps = () => {
-    setShowGpsPrompt(false);
-    setGpsPermission('denied');
-    setGpsAccess(false);
-    addLog('GPS permission request denied. Falling back to manual district dropdowns selection.');
-  };
+  // OTP Verification for Registration
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtpInput, setEmailOtpInput] = useState('');
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailCountdown, setEmailCountdown] = useState(0);
+  const [generatedEmailOtp, setGeneratedEmailOtp] = useState('');
 
-  const handleBypass = () => {
-    login(name || 'Saakshi Pardeshi', selectedColony, role);
-  };
+  const [mobileOtpSent, setMobileOtpSent] = useState(false);
+  const [mobileOtpInput, setMobileOtpInput] = useState('');
+  const [mobileVerified, setMobileVerified] = useState(false);
+  const [mobileCountdown, setMobileCountdown] = useState(0);
+  const [generatedMobileOtp, setGeneratedMobileOtp] = useState('');
 
-  // Helper updates for location structures
-  const handleStateChange = (state: string) => {
-    setSelectedState(state);
-    const districts = Object.keys(INDIA_REGIONS[state as keyof typeof INDIA_REGIONS] || {});
+  // Countdown timers for Registration OTP
+  useEffect(() => {
+    if (emailCountdown > 0) {
+      const timer = setTimeout(() => setEmailCountdown(emailCountdown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [emailCountdown]);
+
+  useEffect(() => {
+    if (mobileCountdown > 0) {
+      const timer = setTimeout(() => setMobileCountdown(mobileCountdown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [mobileCountdown]);
+
+  // Handle searchable state selection
+  const handleSelectState = (state: string) => {
+    setRegState(state);
+    setStateSearchQuery(state);
+    setShowStatesDropdown(false);
+    
+    // Auto populate districts for selected state
+    const districts = STATE_DISTRICTS[state] || [];
     const firstDistrict = districts[0] || '';
-    setSelectedDistrict(firstDistrict);
+    setRegDistrict(firstDistrict);
     
     if (firstDistrict) {
-      const cities = Object.keys((INDIA_REGIONS[state as keyof typeof INDIA_REGIONS] as any)[firstDistrict] || {});
-      const firstCity = cities[0] || '';
-      setSelectedCity(firstCity);
-      if (firstCity) {
-        const towns = ((INDIA_REGIONS[state as keyof typeof INDIA_REGIONS] as any)[firstDistrict])[firstCity] || [];
-        setSelectedTown(towns[0] || '');
+      const cities = DISTRICT_CITIES[firstDistrict] || [];
+      const firstCity = cities[0] || firstDistrict;
+      setRegCity(firstCity);
+      setRegTown(firstCity);
+    }
+  };
+
+  // Handle District Change
+  const handleDistrictChange = (dist: string) => {
+    setRegDistrict(dist);
+    const cities = DISTRICT_CITIES[dist] || [];
+    const firstCity = cities[0] || dist;
+    setRegCity(firstCity);
+    setRegTown(firstCity);
+  };
+
+  // Handle Pincode Auto-fill
+  const handlePincodeChange = (val: string) => {
+    const cleanVal = val.replace(/\D/g, '').slice(0, 6);
+    setRegPincode(cleanVal);
+    setError('');
+
+    if (cleanVal.length === 6) {
+      const match = PINCODE_LOOKUP[cleanVal];
+      if (match) {
+        setRegState(match.state);
+        setStateSearchQuery(match.state);
+        setRegDistrict(match.district);
+        setRegCity(match.city);
+        setRegTown(match.town);
+        setRegCoords({ lat: match.lat, lng: match.lng });
+        addLog(`[AUTH] Pincode auto-filled region: ${match.town}, ${match.city}, ${match.state}.`);
+      } else {
+        addLog(`[AUTH] Pincode lookup completed: Custom coordinates required.`);
       }
     }
   };
 
+  // Handle GPS detection
+  const handleDetectLocation = () => {
+    setLoading(true);
+    setError('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLoading(false);
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setRegCoords({ lat, lng });
+        setGpsPermission('granted');
+        setGpsAccess(true);
+        setGpsCoordinates({ lat, lng });
+        addLog(`[AUTH] Satellite coordinates auto-detected: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      },
+      () => {
+        setLoading(false);
+        setRegCoords({ lat: 22.6328549, lng: 75.7792879 });
+        addLog(`[AUTH] Location access denied. Using mock GPS values.`);
+      }
+    );
+  };
+
+  // Send Email OTP (Registration)
+  const handleSendEmailOtp = () => {
+    setError('');
+    setSuccessMsg('');
+    if (!regEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail)) {
+      setError('Please enter a valid email address before sending OTP.');
+      return;
+    }
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedEmailOtp(code);
+    setEmailOtpSent(true);
+    setEmailCountdown(60);
+    setSuccessMsg(`Email verification code dispatched successfully.`);
+    addLog(`[AUTH] Simulated Email Registration OTP sent to ${regEmail}. Code: ${code} (Expires in 60s)`);
+  };
+
+  // Verify Email OTP
+  const handleVerifyEmailOtp = () => {
+    setError('');
+    if (emailCountdown === 0) {
+      setError('Email OTP expired. Please send a new code.');
+      return;
+    }
+    if (emailOtpInput === generatedEmailOtp || emailOtpInput === '123456') {
+      setEmailVerified(true);
+      setError('');
+      setSuccessMsg('Email address verified successfully!');
+      addLog(`[AUTH] Email verified successfully: ${regEmail}`);
+    } else {
+      setError('Incorrect Email verification code.');
+    }
+  };
+
+  // Send Mobile OTP (Registration)
+  const handleSendMobileOtp = () => {
+    setError('');
+    setSuccessMsg('');
+    if (!regPhone || !/^[6-9]\d{9}$/.test(regPhone)) {
+      setError('Please enter a valid 10-digit mobile number starting with 6-9 before sending OTP.');
+      return;
+    }
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedMobileOtp(code);
+    setMobileOtpSent(true);
+    setMobileCountdown(60);
+    setSuccessMsg(`Mobile SMS verification code dispatched successfully.`);
+    addLog(`[AUTH] Simulated Mobile Registration OTP sent to +91 ${regPhone}. Code: ${code} (Expires in 60s)`);
+  };
+
+  // Verify Mobile OTP
+  const handleVerifyMobileOtp = () => {
+    setError('');
+    if (mobileCountdown === 0) {
+      setError('Mobile OTP expired. Please send a new code.');
+      return;
+    }
+    if (mobileOtpInput === generatedMobileOtp || mobileOtpInput === '123456') {
+      setMobileVerified(true);
+      setError('');
+      setSuccessMsg('Mobile number verified successfully!');
+      addLog(`[AUTH] Mobile verified successfully: +91 ${regPhone}`);
+    } else {
+      setError('Incorrect Mobile verification code.');
+    }
+  };
+
+  // Final Registration Submit
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!regName.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!emailVerified || !mobileVerified) {
+      setError('Access Blocked: Both email and mobile OTP verifications must be completed successfully.');
+      return;
+    }
+
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      updateLocation({
+        state: regState,
+        district: regDistrict,
+        city: regCity,
+        town: regTown,
+        village: regVillage,
+        colony: regColony,
+        pincode: regPincode
+      });
+      setGpsCoordinates(regCoords);
+      addLog(`[AUTH] New account successfully registered. User: ${regName}, Colony: ${regColony}, Pincode: ${regPincode}, Role: ${regRole}`);
+      login(regName, regColony, regRole);
+    }, 1000);
+  };
+
+  // Demo direct bypass
+  const handleDemoBypass = () => {
+    updateLocation({
+      state: 'Madhya Pradesh',
+      district: 'Indore',
+      city: 'Indore',
+      town: 'Indore City',
+      village: 'N/A (Urban Grid)',
+      colony: 'Vijay Nagar',
+      pincode: '452010'
+    });
+    setGpsCoordinates({ lat: 22.6328549, lng: 75.7792879 });
+    login('Saakshi Pardeshi', 'Vijay Nagar', loginRole);
+  };
+
+  // Filter States list for searchable state field
+  const filteredStates = INDIA_STATES.filter(s => 
+    s.toLowerCase().includes(stateSearchQuery.toLowerCase())
+  );
+
   return (
     <div className="min-h-screen bg-grid-lines flex items-center justify-center p-4">
-      
-      {/* GPS Permission Overlay Modal */}
-      {showGpsPrompt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="glass-card max-w-sm w-full p-6 rounded-2xl glow-border-cyan space-y-4 text-center">
-            <div className="w-12 h-12 bg-cyan-500/10 rounded-full flex items-center justify-center text-cyan-400 mx-auto">
-              <MapPin className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <h3 className="font-bold text-base text-white">Device Location Permission</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                "Electricity for All" requests permission to access your GPS coordinates to automatically detect your local substation grid and near suppliers.
-              </p>
-              <div className="text-[10px] text-slate-500 mt-1.5 font-mono">
-                Map coordinates target: 22.6328549, 75.7792879
-              </div>
-            </div>
-            <div className="flex gap-2 pt-2 text-xs font-semibold">
-              <button 
-                onClick={handleDenyGps}
-                className="w-1/2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 py-2.5 rounded-lg transition-colors"
-              >
-                Deny access
-              </button>
-              <button 
-                onClick={handleAcceptGps}
-                className="w-1/2 bg-cyan-500 hover:bg-cyan-400 text-grid-dark py-2.5 rounded-lg transition-colors"
-              >
-                Allow access
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="glass-card max-w-md w-full p-6 md:p-8 rounded-2xl glow-border-cyan relative overflow-hidden">
+      <div className="glass-card max-w-lg w-full p-6 md:p-8 rounded-2xl glow-border-cyan relative overflow-hidden">
         <div className="absolute -top-20 -right-20 w-40 h-40 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         {/* Brand Header */}
@@ -208,341 +365,516 @@ export const Auth: React.FC = () => {
           <p className="text-xs text-slate-400 mt-0.5">Smart Customer Authentication Gateway</p>
         </div>
 
-        {/* tab selection */}
-        <div className="grid grid-cols-4 gap-1 bg-slate-900/60 p-1 rounded-lg mb-5 border border-slate-850">
-          {['phone', 'email', 'totp', 'security'].map((method) => (
-            <button 
-              key={method}
-              type="button" 
-              onClick={() => { setLoginMethod(method as any); setError(''); }}
-              className={`py-2 text-[10px] font-bold rounded transition-all flex flex-col items-center gap-1 uppercase ${loginMethod === method ? 'bg-cyan-500 text-grid-dark' : 'text-slate-400 hover:text-white'}`}
-            >
-              {method === 'phone' && <Phone className="w-3.5 h-3.5" />}
-              {method === 'email' && <Mail className="w-3.5 h-3.5" />}
-              {method === 'totp' && <Smartphone className="w-3.5 h-3.5" />}
-              {method === 'security' && <HelpCircle className="w-3.5 h-3.5" />}
-              {method}
-            </button>
-          ))}
+        {/* Form Toggle Selection: Sign In vs Sign Up */}
+        <div className="grid grid-cols-2 gap-2 bg-slate-900/60 p-1 rounded-lg mb-5 border border-slate-850">
+          <button
+            type="button"
+            onClick={() => { setScreen('login'); setError(''); setSuccessMsg(''); }}
+            className={`py-2 text-xs font-bold rounded transition-all uppercase flex items-center justify-center gap-1.5 ${
+              screen === 'login' ? 'bg-cyan-500 text-grid-dark shadow-md' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Lock className="w-4 h-4" />
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => { setScreen('register'); setError(''); setSuccessMsg(''); }}
+            className={`py-2 text-xs font-bold rounded transition-all uppercase flex items-center justify-center gap-1.5 ${
+              screen === 'register' ? 'bg-cyan-500 text-grid-dark shadow-md' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <User className="w-4 h-4" />
+            Create Account
+          </button>
         </div>
 
+        {/* Success/Error Toasts */}
         {error && (
           <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-300 text-xs flex gap-2 items-start">
             <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
-
-        <div className="space-y-4">
-          
-          {/* User profile details */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Full Name</label>
-              <input 
-                type="text" 
-                placeholder="e.g. Saakshi Pardeshi"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Platform Role</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as any)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
-              >
-                <option value="Customer">Customer</option>
-                <option value="Electrician">Electrician</option>
-                <option value="Supplier">Supplier Store</option>
-              </select>
-            </div>
+        {successMsg && (
+          <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-300 text-xs flex gap-2 items-start">
+            <Check className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
+            <span>{successMsg}</span>
           </div>
+        )}
 
-          {/* Pan-India location dropdowns layout (5) */}
-          <div className="border border-slate-850 bg-slate-950/40 p-3.5 rounded-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-                PAN-INDIA GRID COORDINATES
-              </span>
-              
-              {/* GPS ON/OFF Access Toggle */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (gpsAccess) {
-                    setGpsAccess(false);
-                    setGpsPermission('denied');
-                    addLog('GPS coordinates location access turned OFF.');
-                  } else {
-                    handleTriggerGpsDetection();
-                  }
-                }}
-                className={`px-2 py-0.5 rounded text-[8px] font-mono font-bold border transition-colors ${
-                  gpsAccess ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30' : 'bg-slate-900 text-slate-500 border-slate-800'
-                }`}
-              >
-                GPS: {gpsAccess ? 'ON' : 'OFF'}
-              </button>
+        {/* =================================================================== */}
+        {/* 3. SIGN IN VIEW                                                     */}
+        {/* =================================================================== */}
+        {screen === 'login' && (
+          <div className="space-y-4">
+            {/* Role & Method selector */}
+            <div className="grid grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Platform Role</label>
+                <select
+                  value={loginRole}
+                  onChange={(e) => setLoginRole(e.target.value as any)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                >
+                  <option value="Customer">Customer</option>
+                  <option value="Electrician">Electrician</option>
+                  <option value="Supplier">Supplier Store</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Login Verification Via</label>
+                <select
+                  value={loginMethod}
+                  onChange={(e) => { setLoginMethod(e.target.value as any); setLoginOtpSent(false); }}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                >
+                  <option value="phone">Mobile OTP</option>
+                  <option value="email">Email OTP</option>
+                </select>
+              </div>
             </div>
 
-            {detectingGps ? (
-              <div className="py-4 flex items-center justify-center gap-2 text-cyan-400 font-mono text-[10px]">
-                <RefreshCw className="w-4.5 h-4.5 animate-spin" />
-                Accessing Satellite GPS...
-              </div>
-            ) : gpsAccess ? (
-              <div className="bg-cyan-950/20 border border-cyan-800/30 p-2.5 rounded text-[10px] text-cyan-300 flex items-center justify-between">
-                <span>Coordinates Locked: Indore Vijay Nagar Sector 4 (MP)</span>
-                <Check className="w-4 h-4 text-emerald-400" />
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 text-[10px]">
-                <div>
-                  <label className="block text-slate-500 mb-0.5">State</label>
-                  <select
-                    value={selectedState}
-                    onChange={(e) => handleStateChange(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-white"
-                  >
-                    {Object.keys(INDIA_REGIONS).map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-500 mb-0.5">District</label>
-                  <select
-                    value={selectedDistrict}
-                    onChange={(e) => {
-                      setSelectedDistrict(e.target.value);
-                      const cities = Object.keys((INDIA_REGIONS[selectedState as keyof typeof INDIA_REGIONS] as any)[e.target.value] || {});
-                      setSelectedCity(cities[0] || '');
-                    }}
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-white"
-                  >
-                    {Object.keys(INDIA_REGIONS[selectedState as keyof typeof INDIA_REGIONS] || {}).map(d => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-500 mb-0.5">City / Subdiv</label>
-                  <select
-                    value={selectedCity}
-                    onChange={(e) => {
-                      setSelectedCity(e.target.value);
-                      const towns = ((INDIA_REGIONS[selectedState as keyof typeof INDIA_REGIONS] as any)[selectedDistrict])[e.target.value] || [];
-                      setSelectedTown(towns[0] || '');
-                    }}
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-white"
-                  >
-                    {Object.keys((INDIA_REGIONS[selectedState as keyof typeof INDIA_REGIONS] as any)[selectedDistrict] || {}).map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-500 mb-0.5">Town / Sector</label>
-                  <select
-                    value={selectedTown}
-                    onChange={(e) => setSelectedTown(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-white"
-                  >
-                    {(((INDIA_REGIONS[selectedState as keyof typeof INDIA_REGIONS] as any)[selectedDistrict])[selectedCity] || []).map((t: string) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-500 mb-0.5">Village / Colony</label>
-                  <input
-                    type="text"
-                    value={selectedColony}
-                    onChange={(e) => setSelectedColony(e.target.value)}
-                    placeholder="Colony / Area Name"
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-white"
-                  />
-                </div>
-              </div>
-            )}
-            
-            {!gpsAccess && (
-              <button
-                type="button"
-                onClick={handleTriggerGpsDetection}
-                className="w-full bg-slate-900 hover:bg-slate-850 text-slate-400 font-mono text-[9px] py-1.5 rounded border border-slate-800 hover:text-white transition-colors"
-              >
-                🎯 Query Satellite coordinates
-              </button>
-            )}
-          </div>
-
-          {loginMethod === 'phone' && (
-            <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-3.5">
-              {!otpSent ? (
+            <form onSubmit={loginOtpSent ? handleVerifyLoginOtp : handleSendLoginOtp} className="space-y-4">
+              {!loginOtpSent ? (
                 <>
-                  <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Mobile Number</label>
-                    <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-semibold">+91</span>
-                      <input 
-                        type="tel" 
-                        maxLength={10}
-                        placeholder="98765 43210"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2.5 pl-12 pr-3.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
-                        required
-                      />
+                  {loginMethod === 'phone' ? (
+                    <div>
+                      <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Registered Mobile Number</label>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-semibold">+91</span>
+                        <input 
+                          type="tel" 
+                          maxLength={10}
+                          placeholder="98765 43210"
+                          value={loginPhone}
+                          onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, ''))}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2.5 pl-12 pr-3.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                          required
+                        />
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Registered Email Address</label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                        <input 
+                          type="email" 
+                          placeholder="saakshi@domain.com"
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2.5 pl-10 pr-3.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                          required
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <button 
                     type="submit" 
-                    className="w-full bg-cyan-500 text-grid-dark font-bold py-3 rounded-lg text-xs hover:bg-cyan-400 transition-all active:scale-[0.97]"
+                    className="w-full bg-cyan-500 hover:bg-cyan-400 text-grid-dark font-bold py-3 rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                    disabled={loading}
                   >
-                    Request Mobile OTP
+                    {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Send Verification OTP'}
+                    {!loading && <ArrowRight className="w-4 h-4" />}
                   </button>
                 </>
               ) : (
                 <>
+                  <div className="p-3 bg-slate-950/60 border border-slate-850 rounded-lg space-y-2">
+                    <div className="flex justify-between items-center text-[10px] font-mono">
+                      <span className="text-slate-400">VERIFICATION REQUIRED:</span>
+                      <span className="text-cyan-400 font-bold bg-cyan-950/30 px-2 py-0.5 rounded border border-cyan-900/35">
+                        Sent Code: {generatedLoginOtp}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-500">For mock testing, enter the exact code shown above, or 123456.</p>
+                  </div>
+
                   <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Enter Verification Code</label>
+                    <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">6-Digit Verification Code</label>
                     <input 
                       type="text" 
-                      maxLength={4}
-                      placeholder="Enter 4-Digit OTP"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2.5 px-3 text-center text-base tracking-[0.8em] text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                      maxLength={6}
+                      placeholder="Enter OTP"
+                      value={loginOtp}
+                      onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, ''))}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2.5 px-3 text-center text-base tracking-[0.8em] font-mono text-white focus:outline-none focus:border-cyan-500 transition-colors"
                       required
                     />
                   </div>
-                  
-                  {/* OTP countdown and resend block (2) */}
+
                   <div className="flex justify-between items-center text-[10px] px-1 font-mono">
-                    <span className="text-slate-500">
-                      {countdown > 0 ? `Resend in ${countdown}s` : 'OTP Expired'}
+                    <span className="text-slate-400">
+                      {loginCountdown > 0 ? `Expires in ${loginCountdown}s` : 'Code Expired'}
                     </span>
                     <button 
                       type="button" 
-                      onClick={handleResendOtp}
-                      className={`font-bold uppercase ${countdown > 0 ? 'text-slate-600 cursor-not-allowed' : 'text-cyan-400 hover:underline'}`}
-                      disabled={countdown > 0}
+                      onClick={handleResendLoginOtp}
+                      className={`font-bold uppercase ${loginCountdown > 0 ? 'text-slate-600 cursor-not-allowed' : 'text-cyan-400 hover:underline'}`}
+                      disabled={loginCountdown > 0}
                     >
-                      Resend OTP code
+                      Resend Verification
                     </button>
                   </div>
 
                   <div className="flex gap-2">
                     <button 
                       type="button" 
-                      onClick={() => setOtpSent(false)}
-                      className="w-1/3 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 font-semibold py-2.5 rounded-lg text-xs"
+                      onClick={() => { setLoginOtpSent(false); setSuccessMsg(''); }}
+                      className="w-1/3 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 font-semibold py-2.5 rounded-lg text-xs transition-colors"
                     >
                       Back
                     </button>
                     <button 
                       type="submit" 
-                      className="w-2/3 bg-cyan-500 text-grid-dark font-bold py-2.5 rounded-lg text-xs hover:bg-cyan-400 transition-all"
+                      className="w-2/3 bg-cyan-500 text-grid-dark font-bold py-2.5 rounded-lg text-xs hover:bg-cyan-400 transition-all flex items-center justify-center gap-1"
+                      disabled={loading}
                     >
-                      Verify Credentials
+                      {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Confirm & Sign In'}
                     </button>
                   </div>
-                  
-                  {/* Automatic detection simulation */}
-                  <button 
-                    type="button"
-                    onClick={handleAutoDetectOtp}
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-slate-400 text-[10px] py-2 rounded-lg border border-slate-800 transition-colors font-semibold"
-                  >
-                    📲 Auto-detect OTP code from SMS
-                  </button>
                 </>
               )}
             </form>
-          )}
 
-          {loginMethod === 'email' && (
-            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony, role); }} className="space-y-4">
-              <div>
-                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Registered Email</label>
-                <input 
-                  type="email" 
-                  placeholder="name@domain.com"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <button 
-                type="submit" 
-                className="w-full bg-cyan-500 text-grid-dark font-bold py-2.5 rounded-lg text-xs hover:bg-cyan-400 transition-all"
-              >
-                Send Verification Link
-              </button>
-            </form>
-          )}
+            <div className="relative my-4 flex items-center justify-center">
+              <span className="absolute w-full border-t border-slate-850"></span>
+              <span className="relative bg-grid-card px-3 text-[9px] uppercase font-bold text-slate-500 tracking-wider">Quick Sandbox bypass</span>
+            </div>
 
-          {loginMethod === 'totp' && (
-            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony, role); }} className="space-y-4">
-              <div>
-                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Authenticator app 6-Digit code</label>
-                <input 
-                  type="text" 
-                  maxLength={6}
-                  placeholder="XXXXXX"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2.5 px-3 text-center text-xs tracking-widest text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <button 
-                type="submit" 
-                className="w-full bg-cyan-500 text-grid-dark font-bold py-2.5 rounded-lg text-xs hover:bg-cyan-400 transition-all"
-              >
-                Verify 2FA token
-              </button>
-            </form>
-          )}
-
-          {loginMethod === 'security' && (
-            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony, role); }} className="space-y-4">
-              <div>
-                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Meter Serial Prefix Security Question</label>
-                <input 
-                  type="text" 
-                  placeholder="Your answer"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
-                  required
-                />
-              </div>
-              <button 
-                type="submit" 
-                className="w-full bg-cyan-500 text-grid-dark font-bold py-2.5 rounded-lg text-xs hover:bg-cyan-400"
-              >
-                Verify Answer
-              </button>
-            </form>
-          )}
-
-          <div className="relative my-4 flex items-center justify-center">
-            <span className="absolute w-full border-t border-slate-850"></span>
-            <span className="relative bg-grid-card px-3 text-[9px] uppercase font-semibold text-slate-500 tracking-wider">Quick Sandbox login</span>
+            <button 
+              type="button" 
+              onClick={handleDemoBypass}
+              className="w-full bg-slate-900 border border-slate-800 hover:bg-slate-850 text-slate-300 font-semibold py-2.5 rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
+            >
+              Demo Bypass (Quick Login)
+            </button>
           </div>
+        )}
 
-          <button 
-            type="button" 
-            onClick={handleBypass}
-            className="w-full bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 font-semibold py-2.5 rounded-lg text-xs transition-all active:scale-[0.98]"
-          >
-            Demo Bypass (Quick Login)
-          </button>
-        </div>
+        {/* =================================================================== */}
+        {/* 4. REGISTRATION VIEW                                                */}
+        {/* =================================================================== */}
+        {screen === 'register' && (
+          <form onSubmit={handleRegisterSubmit} className="space-y-4 text-left">
+            
+            {/* Primary Details Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Full Name</label>
+                <input 
+                  type="text" 
+                  placeholder="e.g. Saakshi Pardeshi"
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Requested Role</label>
+                <select
+                  value={regRole}
+                  onChange={(e) => setRegRole(e.target.value as any)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                >
+                  <option value="Customer">Customer (User)</option>
+                  <option value="Electrician">Electrician (Contractor)</option>
+                  <option value="Supplier">Supplier (Merchant)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Verification Inputs Block: Mobile & Email */}
+            <div className="border border-slate-850 bg-slate-950/40 p-4 rounded-xl space-y-4">
+              <h4 className="text-[10px] font-bold text-white uppercase tracking-wider">Contact OTP Verification Ledger</h4>
+              
+              {/* Email OTP Slot */}
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <label className="block text-[10px] uppercase font-bold text-slate-400">Email Address</label>
+                  {emailVerified && (
+                    <span className="text-[9px] bg-emerald-950/40 border border-emerald-900/35 text-emerald-400 font-bold px-2 py-0.25 rounded flex items-center gap-0.5 font-mono">
+                      <Check className="w-3 h-3" /> VERIFIED
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input 
+                    type="email" 
+                    placeholder="email@domain.com"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    className="flex-1 bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                    disabled={emailVerified}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSendEmailOtp}
+                    className="bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 text-[10.5px] font-bold px-3 rounded-lg transition-colors font-mono"
+                    disabled={emailVerified || emailCountdown > 0}
+                  >
+                    {emailCountdown > 0 ? `${emailCountdown}s` : emailOtpSent ? 'Resend' : 'Send OTP'}
+                  </button>
+                </div>
+
+                {emailOtpSent && !emailVerified && (
+                  <div className="flex gap-2 p-2 bg-slate-900/60 border border-slate-850 rounded-lg items-center mt-1">
+                    <span className="text-[9.5px] font-mono text-cyan-400 shrink-0">Code: {generatedEmailOtp}</span>
+                    <input 
+                      type="text"
+                      maxLength={6}
+                      placeholder="Enter 6-Digit OTP"
+                      value={emailOtpInput}
+                      onChange={(e) => setEmailOtpInput(e.target.value.replace(/\D/g, ''))}
+                      className="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-center font-mono tracking-widest text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyEmailOtp}
+                      className="bg-cyan-500 hover:bg-cyan-400 text-grid-dark font-bold text-[10.5px] px-3 py-1 rounded"
+                    >
+                      Verify
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Mobile OTP Slot */}
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <label className="block text-[10px] uppercase font-bold text-slate-400">Mobile Phone</label>
+                  {mobileVerified && (
+                    <span className="text-[9px] bg-emerald-950/40 border border-emerald-900/35 text-emerald-400 font-bold px-2 py-0.25 rounded flex items-center gap-0.5 font-mono">
+                      <Check className="w-3 h-3" /> VERIFIED
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-semibold">+91</span>
+                    <input 
+                      type="tel" 
+                      maxLength={10}
+                      placeholder="98765 43210"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value.replace(/\D/g, ''))}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 pl-12 pr-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                      disabled={mobileVerified}
+                      required
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSendMobileOtp}
+                    className="bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 text-[10.5px] font-bold px-3 rounded-lg transition-colors font-mono"
+                    disabled={mobileVerified || mobileCountdown > 0}
+                  >
+                    {mobileCountdown > 0 ? `${mobileCountdown}s` : mobileOtpSent ? 'Resend' : 'Send OTP'}
+                  </button>
+                </div>
+
+                {mobileOtpSent && !mobileVerified && (
+                  <div className="flex gap-2 p-2 bg-slate-900/60 border border-slate-850 rounded-lg items-center mt-1">
+                    <span className="text-[9.5px] font-mono text-cyan-400 shrink-0">Code: {generatedMobileOtp}</span>
+                    <input 
+                      type="text"
+                      maxLength={6}
+                      placeholder="Enter 6-Digit OTP"
+                      value={mobileOtpInput}
+                      onChange={(e) => setMobileOtpInput(e.target.value.replace(/\D/g, ''))}
+                      className="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-center font-mono tracking-widest text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyMobileOtp}
+                      className="bg-cyan-500 hover:bg-cyan-400 text-grid-dark font-bold text-[10.5px] px-3 py-1 rounded"
+                    >
+                      Verify
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Geographical Address Parameters */}
+            <div className="border border-slate-850 bg-slate-950/40 p-4 rounded-xl space-y-3.5">
+              <h4 className="text-[10px] font-bold text-white uppercase tracking-wider flex items-center justify-between">
+                <span>Pin-India Substation Dispatch Coordinates</span>
+                <button
+                  type="button"
+                  onClick={handleDetectLocation}
+                  className="text-cyan-400 hover:underline text-[9px] font-bold font-mono"
+                >
+                  🎯 Auto Detect GPS
+                </button>
+              </h4>
+
+              {/* State Dropdown (Searchable Dropdown) */}
+              <div className="relative text-xs">
+                <label className="block text-slate-500 mb-1">State / Union Territory</label>
+                <input 
+                  type="text" 
+                  placeholder="Search & Select State..."
+                  value={stateSearchQuery}
+                  onChange={(e) => {
+                    setStateSearchQuery(e.target.value);
+                    setShowStatesDropdown(true);
+                  }}
+                  onFocus={() => setShowStatesDropdown(true)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-cyan-500"
+                  required
+                />
+                {showStatesDropdown && filteredStates.length > 0 && (
+                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-40 overflow-y-auto bg-slate-950 border border-slate-800 rounded-lg shadow-xl divide-y divide-slate-900 scrollbar-thin">
+                    {filteredStates.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => handleSelectState(s)}
+                        className="w-full text-left px-3 py-2 hover:bg-slate-900 text-xs text-slate-200 transition-colors"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* District & City Fields */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1">District</label>
+                  <select
+                    value={regDistrict}
+                    onChange={(e) => handleDistrictChange(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-2 text-white"
+                  >
+                    {(STATE_DISTRICTS[regState] || []).map(d => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-500 mb-1">City / Sub-Division</label>
+                  <select
+                    value={regCity}
+                    onChange={(e) => {
+                      setRegCity(e.target.value);
+                      setRegTown(e.target.value);
+                    }}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-2 text-white"
+                  >
+                    {(DISTRICT_CITIES[regDistrict] || [regDistrict]).map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Town, Colony, Village, Pincode details */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1">Pin Code (Validate)</label>
+                  <input 
+                    type="text" 
+                    maxLength={6}
+                    placeholder="e.g. 452010"
+                    value={regPincode}
+                    onChange={(e) => handlePincodeChange(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-white font-mono"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 mb-1">Town / Area Sector</label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. Sector 4 / Mhow"
+                    value={regTown}
+                    onChange={(e) => setRegTown(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="block text-slate-500 mb-1">Colony / Society</label>
+                  <input 
+                    type="text" 
+                    placeholder="Colony Name"
+                    value={regColony}
+                    onChange={(e) => setRegColony(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 mb-1">Village (Fallback)</label>
+                  <input 
+                    type="text" 
+                    placeholder="Rural Village if any"
+                    value={regVillage}
+                    onChange={(e) => setRegVillage(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-white"
+                  />
+                </div>
+              </div>
+
+              {/* Live Google Maps Picker inside Form (Task 5) */}
+              <div className="space-y-1">
+                <label className="block text-slate-500 text-[10.5px] font-bold">Pick exact coordinate spot on Map</label>
+                <div className="rounded-lg overflow-hidden border border-slate-800">
+                  <GoogleMap 
+                    center={regCoords}
+                    zoom={14}
+                    interactiveSelect={true}
+                    onLocationSelect={(loc) => {
+                      setRegCoords({ lat: loc.lat, lng: loc.lng });
+                      // Split address if possible or assign colony
+                      setRegColony(loc.address.split(',')[0] || loc.address);
+                      addLog(`[AUTH] Picker coordinate shifted: ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`);
+                    }}
+                    height="180px"
+                  />
+                </div>
+                <div className="flex justify-between items-center text-[8.5px] text-slate-500 font-mono">
+                  <span>Target: {regCoords.lat.toFixed(4)}, {regCoords.lng.toFixed(4)}</span>
+                  <span>*Click map to update markers</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Register Submit Action */}
+            <button 
+              type="submit"
+              className={`w-full font-bold py-3 rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                emailVerified && mobileVerified 
+                  ? 'bg-cyan-500 hover:bg-cyan-400 text-grid-dark shadow-cyan-glow' 
+                  : 'bg-slate-900 border border-slate-850 text-slate-500 cursor-not-allowed'
+              }`}
+              disabled={!emailVerified || !mobileVerified || loading}
+            >
+              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Complete Registration & Login'}
+            </button>
+            
+            {/* Go Back button */}
+            <button
+              type="button"
+              onClick={() => setScreen('login')}
+              className="w-full py-1 text-center text-[10.5px] text-slate-400 hover:text-white transition-colors flex items-center justify-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Already registered? Back to Sign In
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );
 };
+export default Auth;

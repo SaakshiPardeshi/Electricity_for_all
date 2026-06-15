@@ -1,12 +1,43 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import type { Outage } from '../context/AppContext';
-import { ShieldAlert, RefreshCw, Layers, AlertTriangle, Clock } from 'lucide-react';
+import { ShieldAlert, RefreshCw, Layers, AlertTriangle, Clock, MapPin } from 'lucide-react';
+import { GoogleMap } from './GoogleMap';
 
 export const Outages: React.FC = () => {
-  const { outages, addLog } = useApp();
-  const [selectedOutage, setSelectedOutage] = useState<Outage | null>(outages[0] || null);
+  const { outages, addLog, gpsCoordinates } = useApp();
+  const [selectedOutage, setSelectedOutage] = useState<Outage | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Filters
+  const [stateFilter, setStateFilter] = useState('All');
+  const [districtFilter, setDistrictFilter] = useState('All');
+  const [cityFilter, setCityFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+
+  // Filter computation
+  const filteredOutages = outages.filter(o => {
+    if (stateFilter !== 'All' && o.state !== stateFilter) return false;
+    if (districtFilter !== 'All' && o.district !== districtFilter) return false;
+    if (cityFilter !== 'All' && o.city !== cityFilter) return false;
+    if (statusFilter !== 'All' && o.status !== statusFilter) return false;
+    return true;
+  });
+
+  const uniqueStates = Array.from(new Set(outages.map(o => o.state).filter(Boolean))) as string[];
+  const uniqueDistricts = Array.from(new Set(outages.map(o => o.district).filter(Boolean))) as string[];
+  const uniqueCities = Array.from(new Set(outages.map(o => o.city).filter(Boolean))) as string[];
+
+  // Auto-select or sync selected outage
+  useEffect(() => {
+    if (filteredOutages.length > 0) {
+      if (!selectedOutage || !filteredOutages.some(o => o.id === selectedOutage.id)) {
+        setSelectedOutage(filteredOutages[0]);
+      }
+    } else {
+      setSelectedOutage(null);
+    }
+  }, [stateFilter, districtFilter, cityFilter, statusFilter, outages]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -15,28 +46,6 @@ export const Outages: React.FC = () => {
       setRefreshing(false);
       addLog('Outage telemetry data updated.');
     }, 800);
-  };
-
-  // Find status of a specific mock sector to color-code SVG maps
-  const getSectorStatus = (keyword: string) => {
-    const matched = outages.find(o => o.sectorName.toLowerCase().includes(keyword.toLowerCase()));
-    return matched ? matched.status : 'Resolved';
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Active': return 'fill-rose-500/25 stroke-rose-500';
-      case 'Scheduled': return 'fill-amber-500/25 stroke-amber-500';
-      default: return 'fill-emerald-500/25 stroke-emerald-500';
-    }
-  };
-
-  const handleSectorClick = (keyword: string) => {
-    const matched = outages.find(o => o.sectorName.toLowerCase().includes(keyword.toLowerCase()));
-    if (matched) {
-      setSelectedOutage(matched);
-      addLog(`Selected map sector telemetry: ${matched.sectorName}`);
-    }
   };
 
   return (
@@ -49,7 +58,7 @@ export const Outages: React.FC = () => {
             Live Sector Outage Map
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Hyperlocal electricity grid telemetry. Interactive map updates every 6 seconds.
+            Hyperlocal electricity grid telemetry. Interactive map updates automatically.
           </p>
         </div>
         <div className="flex gap-2">
@@ -66,11 +75,12 @@ export const Outages: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
-        {/* SVG Interactive Map Panel */}
+        {/* Interactive Google Map Panel */}
         <div className="lg:col-span-2 glass-card p-6 rounded-xl border border-slate-850 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-850 pb-3">
             <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-              <span>Grid Area Topology (Indore East Zone)</span>
+              <MapPin className="w-4 h-4 text-cyan-400" />
+              <span>Interactive Outage Grid Topology</span>
             </h3>
             <div className="flex gap-4 text-[10px] font-mono">
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Normal</span>
@@ -79,45 +89,99 @@ export const Outages: React.FC = () => {
             </div>
           </div>
 
-          {/* Simulated SVG topology */}
-          <div className="relative w-full h-80 bg-slate-950/80 rounded-lg border border-slate-850 overflow-hidden flex items-center justify-center p-4">
-            <svg viewBox="0 0 400 300" className="w-full h-full max-h-72">
-              <g className="cursor-pointer">
-                {/* Sector 4 (Vijay Nagar) */}
-                <polygon 
-                  points="20,20 180,20 140,140 20,100" 
-                  onClick={() => handleSectorClick('Sector 4')}
-                  className={`transition-all duration-300 stroke-2 hover:fill-opacity-50 ${getStatusColor(getSectorStatus('Sector 4'))}`}
-                />
-                <text x="50" y="70" className="fill-white text-[10px] font-bold font-sans pointer-events-none">Sector 4 (East-1)</text>
+          {/* Region & Classification Filters */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-900/40 p-3 rounded-lg border border-slate-850">
+            <div className="space-y-1">
+              <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">State</label>
+              <select
+                value={stateFilter}
+                onChange={(e) => setStateFilter(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-500"
+              >
+                <option value="All">All States</option>
+                {uniqueStates.map(st => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            </div>
 
-                {/* Sector 7 (Scheme 54) */}
-                <polygon 
-                  points="180,20 380,20 380,120 140,140" 
-                  onClick={() => handleSectorClick('Sector 7')}
-                  className={`transition-all duration-300 stroke-2 hover:fill-opacity-50 ${getStatusColor(getSectorStatus('Sector 7'))}`}
-                />
-                <text x="230" y="70" className="fill-white text-[10px] font-bold font-sans pointer-events-none">Sector 7 (East-2)</text>
+            <div className="space-y-1">
+              <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">District</label>
+              <select
+                value={districtFilter}
+                onChange={(e) => setDistrictFilter(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-500"
+              >
+                <option value="All">All Districts</option>
+                {uniqueDistricts.map(dt => (
+                  <option key={dt} value={dt}>{dt}</option>
+                ))}
+              </select>
+            </div>
 
-                {/* Sector 2 (Palasia) */}
-                <polygon 
-                  points="20,100 140,140 160,280 20,280" 
-                  onClick={() => handleSectorClick('Sector 2')}
-                  className={`transition-all duration-300 stroke-2 hover:fill-opacity-50 ${getStatusColor(getSectorStatus('Sector 2'))}`}
-                />
-                <text x="50" y="200" className="fill-white text-[10px] font-bold font-sans pointer-events-none">Sector 2 (South)</text>
+            <div className="space-y-1">
+              <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">City</label>
+              <select
+                value={cityFilter}
+                onChange={(e) => setCityFilter(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-500"
+              >
+                <option value="All">All Cities</option>
+                {uniqueCities.map(ct => (
+                  <option key={ct} value={ct}>{ct}</option>
+                ))}
+              </select>
+            </div>
 
-                {/* Sector 5 (Indore West) */}
-                <polygon 
-                  points="140,140 380,120 380,280 160,280" 
-                  onClick={() => handleSectorClick('OUT-')} // matches simulated mock outage sector
-                  className={`transition-all duration-300 stroke-2 hover:fill-opacity-50 ${getStatusColor(getSectorStatus('OUT-'))}`}
-                />
-                <text x="240" y="200" className="fill-white text-[10px] font-bold font-sans pointer-events-none">Sector 5 (Central)</text>
-              </g>
-            </svg>
-            <div className="absolute bottom-2 left-2 text-[9px] text-slate-500 font-mono">
-              *Click on any zone sector to inspect grid status.
+            <div className="space-y-1">
+              <label className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Status</label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-500"
+              >
+                <option value="All">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+
+          {/* GoogleMap Picker Container */}
+          <div className="relative w-full overflow-hidden rounded-lg border border-slate-850">
+            <GoogleMap
+              center={
+                selectedOutage && selectedOutage.lat && selectedOutage.lng
+                  ? { lat: selectedOutage.lat, lng: selectedOutage.lng }
+                  : (gpsCoordinates || { lat: 22.6328, lng: 75.7792 })
+              }
+              zoom={14}
+              markers={filteredOutages.map(o => ({
+                id: o.id,
+                position: { lat: o.lat || 22.6328, lng: o.lng || 75.7792 },
+                label: o.sectorName,
+                iconType: `outage-${o.status.toLowerCase()}` as any
+              }))}
+              routes={
+                gpsCoordinates && selectedOutage && selectedOutage.lat && selectedOutage.lng ? [
+                  {
+                    start: gpsCoordinates,
+                    end: { lat: selectedOutage.lat, lng: selectedOutage.lng }
+                  }
+                ] : []
+              }
+              onMarkerClick={(markerId) => {
+                const matched = outages.find(o => o.id === markerId);
+                if (matched) {
+                  setSelectedOutage(matched);
+                  addLog(`Selected map sector telemetry: ${matched.sectorName}`);
+                }
+              }}
+              height="350px"
+            />
+            <div className="absolute bottom-2 left-2 text-[9px] text-slate-500 font-mono pointer-events-none z-10 bg-slate-950/80 px-2 py-0.5 rounded border border-slate-850">
+              * Click on any marker pin to inspect detailed grid logs.
             </div>
           </div>
         </div>
@@ -170,7 +234,7 @@ export const Outages: React.FC = () => {
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center p-4">
               <ShieldAlert className="w-10 h-10 text-slate-600 mb-3" />
-              <p className="text-xs text-slate-400">No sector selected. Click on a map region to show active logs.</p>
+              <p className="text-xs text-slate-400">No sector selected. Click on a map region or marker to show active logs.</p>
             </div>
           )}
 
@@ -205,8 +269,12 @@ export const Outages: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-900">
-              {outages.map((o) => (
-                <tr key={o.id} className="hover:bg-slate-950/20">
+              {filteredOutages.map((o) => (
+                <tr 
+                  key={o.id} 
+                  className={`hover:bg-slate-950/20 cursor-pointer ${selectedOutage?.id === o.id ? 'bg-slate-900/35' : ''}`}
+                  onClick={() => setSelectedOutage(o)}
+                >
                   <td className="py-3 font-semibold text-white">{o.sectorName}</td>
                   <td className="py-3">
                     <span className={`px-2 py-0.5 rounded font-mono text-[10px] ${
@@ -222,6 +290,13 @@ export const Outages: React.FC = () => {
                   <td className="py-3 text-right font-mono font-bold text-cyan-400">{o.estRestorationTime}</td>
                 </tr>
               ))}
+              {filteredOutages.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-slate-500 font-medium">
+                    No outages reported matching the specified filter criteria.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

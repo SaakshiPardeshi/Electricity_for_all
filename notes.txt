@@ -240,3 +240,824 @@ make the website secure and efficent in terms of working and data
 go through the requirements thoroughly and make this as required 
 
 and if anything left let me know
+
+SYSTEM PROMPT FOR CHANGES : 
+
+You are a senior full-stack AI development agent responsible for improving and extending an existing Electricity Service Platform. Your objective is to implement the following enhancements while ensuring that all currently functional features remain completely unaffected.
+
+CRITICAL DEVELOPMENT RULES
+Never remove, modify, or break any existing working functionality.
+Preserve all current APIs, workflows, and database structures unless absolutely necessary.
+New features must integrate seamlessly with the existing system.
+Maintain a professional, modern, and user-friendly UI/UX.
+Ensure the entire website is fully responsive across all devices.
+Prioritize performance, stability, and ease of use.
+1. ELECTRICAL SUPPLY MARKETPLACE
+
+Create a dedicated "Supply Arena" section that functions like a professional e-commerce platform similar to Amazon or Flipkart.
+
+The marketplace should include:
+Product images.
+Product name.
+Price.
+Supplier details.
+Ratings and reviews.
+Search functionality.
+Category filters.
+Product recommendations.
+Add to Cart.
+Buy Now.
+Order History.
+Live order tracking.
+Product Categories:
+Switches
+Wires & Cables
+MCBs
+Distribution Boards
+Bulbs & LED Lights
+Fans
+Sockets & Plugs
+Electrical Tools
+Safety Equipment
+Testers & Multimeters
+PVC Pipes & Fittings
+Circuit Components
+Smart Home Devices
+Inverters & Batteries
+Solar Equipment
+Transformers
+Connectors
+Fuses
+Industrial Components
+Every small and major electrical necessity required by customers and electricians.
+Delivery System
+Connect users with nearby registered suppliers.
+Display nearest available vendors.
+Aim for hyperlocal delivery within approximately 10 minutes.
+Automatically assign the closest supplier with available inventory.
+
+The interface should feel like a modern shopping website and be easy for both customers and electricians.
+
+2. LOGIN & OTP IMPROVEMENTS
+
+Improve the authentication system.
+
+Requirements:
+
+Reliable mobile OTP delivery.
+Add a visible "Resend OTP" button.
+Display countdown timer before resend.
+Allow automatic OTP detection if supported.
+Clear error messages for failed authentication.
+Simple and beginner-friendly interface.
+Ensure users never get confused during login.
+3. AI AGENT IMPROVEMENTS
+
+Upgrade the AI Electricity Service Agent to become highly intelligent.
+
+The agent should:
+
+Understand complete conversation context.
+Answer every electricity-related query accurately.
+Never drift away from the user's topic.
+Avoid hallucinations and irrelevant responses.
+Remember previous conversation context during the session.
+Handle billing, outages, complaints, new connections, safety, maintenance, government schemes, and emergency situations.
+Provide simple and easy-to-understand explanations.
+Ask follow-up questions only when necessary.
+
+The AI should behave like a professional electricity domain expert dedicated to customer support.
+
+4. LIGHT & DARK MODE
+
+Add theme support throughout the website.
+
+Requirements:
+
+Light Mode.
+Dark Mode.
+Theme toggle button on Home Page.
+Save user preference.
+Smooth theme transition.
+Apply consistently across every page.
+5. PAN INDIA LOCATION SYSTEM
+
+Expand coverage from limited regions to the entire country.
+
+Allow users to select:
+
+State
+District
+City
+Town
+Village
+Colony / Local Area
+
+Also implement:
+
+Location permission popup.
+Enable GPS detection.
+Manual location selection.
+Ability to turn location access ON or OFF.
+Use Google Maps integration for location services.
+
+If location permission is denied, continue using manual selection.
+
+6. PAYMENT & RECEIPT MODULE
+
+Improve receipt handling.
+
+When the user clicks on a receipt:
+
+Open receipt preview instantly.
+Allow download from the same page.
+Display transaction details.
+Generate PDF receipt.
+Maintain receipt history.
+
+Both viewing and downloading should be available together.
+
+7. SLA COMPLAINT SYSTEM
+
+Enhance the complaint registration page.
+
+Issue Categories
+
+Add:
+
+Others
+Critical Hazard Types
+
+Add:
+
+Others
+
+When "Others" is selected:
+
+Display a text input box.
+Allow customers to write their own issue description.
+Include this information in the complaint ticket.
+8. NEW CONNECTION DOCUMENT UPLOAD
+
+Improve document submission.
+
+Current scanning-only functionality should be extended.
+
+Users should be able to:
+
+Upload files directly.
+Choose files from device storage.
+Scan documents using camera.
+Preview uploaded documents.
+Replace uploaded documents before submission.
+
+Support:
+
+PDF
+JPG
+PNG
+JPEG
+9. FULL DEVICE COMPATIBILITY
+
+Ensure the platform works perfectly on:
+
+Mobile Phones
+Tablets
+Laptops
+Desktop Computers
+Large Screens
+
+Support all major browsers.
+
+Maintain consistent layouts across different screen sizes.
+
+10. RESPONSIVENESS & PERFORMANCE
+
+The website should be fully responsive and optimized.
+
+Requirements:
+
+Fast loading.
+Smooth navigation.
+Efficient backend operations.
+No broken UI components.
+No overlapping elements.
+Proper scaling on every device.
+All existing and newly added features must work correctly together.
+FINAL DEVELOPMENT OBJECTIVE
+
+Transform the platform into a complete nationwide Electricity Service Ecosystem that combines:
+
+Smart Customer Support
+Real-Time Outage Information
+Complaint Management
+AI Assistance
+Hyperlocal Electrical Marketplace
+Fast Supplier Delivery
+Digital Documentation
+Modern Authentication
+Pan-India Accessibility
+
+while strictly preserving all existing working functionalities and ensuring that no currently operational feature is negatively affected during implementation.
+
+
+You are a Senior Full Stack Developer, UI/UX Designer, Product Analyst, and QA Engineer responsible for improving the existing Supply Arena platform.
+
+Important Constraints
+Do NOT redesign or replace pages that are already properly developed.
+Do NOT remove any existing functionality.
+Do NOT break any current working features.
+Preserve the existing database structure, APIs, authentication flow, and user roles unless absolutely necessary.
+Focus on enhancement, optimization, bug fixing, usability improvements, and business value.
+Before making any change, analyze dependencies and ensure backward compatibility.
+Objective
+
+Transform Supply Arena into a professional marketplace that connects:
+
+Customers
+Electricians
+Suppliers
+
+for purchasing electrical products, tools, equipment, accessories, and related services.
+
+The platform should solve real-world procurement and service challenges faced by electricians and customers while providing suppliers with a centralized marketplace.
+
+Task 1: Google Maps Integration
+
+Replace any static or placeholder location system with Google Maps integration.
+
+Requirements
+Use Google Maps API.
+Enable live location selection.
+Display supplier locations on maps.
+Show nearest suppliers based on user location.
+Allow customers to view delivery coverage areas.
+Provide route navigation support.
+Show estimated distance and travel time.
+Add location autocomplete using Google Places API.
+Allow users to save multiple delivery addresses.
+Pages Affected
+Supplier Dashboard
+Customer Checkout
+Product Delivery Tracking
+Order Details
+Service Booking
+Task 2: Improve Shopping Experience
+
+The shopping experience should visually resemble modern e-commerce platforms such as Amazon, Flipkart, and IndustryBuying while maintaining the current project structure.
+
+Product Cards
+
+Enhance product cards with:
+
+High-quality product images
+Hover animations
+Quick View button
+Add to Cart button
+Wishlist button
+Supplier badge
+Stock status
+Delivery estimation
+Discount badges
+Rating display
+Review count
+Product Listing Page
+
+Add:
+
+Category filters
+Price filters
+Brand filters
+Availability filters
+Supplier filters
+Sorting options
+Search suggestions
+Recently viewed products
+Product Detail Page
+
+Add:
+
+Multiple product images
+Zoom functionality
+Product specifications
+Supplier information
+Related products
+Frequently bought together
+Customer reviews
+Delivery estimation
+Stock availability
+Cart Experience
+
+Improve:
+
+Cart summary
+Delivery charges
+Tax breakdown
+Coupon system
+Estimated arrival date
+Save for later
+Task 3: Functionality Audit & Bug Fixing
+
+Perform a complete system audit.
+
+Check Every Existing Feature
+
+Verify:
+
+Login
+Registration
+Product Search
+Product Filters
+Cart
+Wishlist
+Checkout
+Orders
+Payments
+Supplier Product Upload
+Service Booking
+Notifications
+User Profiles
+Dashboards
+Reviews
+Location Features
+For Every Issue Found
+Identify root cause.
+Fix the issue.
+Ensure no existing feature is affected.
+Test edge cases.
+Test responsiveness.
+Verify database interactions.
+Verify API responses.
+
+Create a list of:
+
+Fixed Issues
+Pending Issues
+Suggested Improvements
+Task 4: Make the Platform More Problem-Oriented
+
+The platform should solve actual challenges faced by electricians and customers.
+
+Customer Problems
+
+Solve:
+
+Difficulty finding electrical products.
+Multiple vendor dependency.
+Delivery delays.
+Product authenticity concerns.
+Lack of installation support.
+Electrician Problems
+
+Solve:
+
+Tool availability issues.
+Material procurement delays.
+Finding nearby suppliers.
+Emergency requirements.
+Bulk purchasing challenges.
+Supplier Problems
+
+Solve:
+
+Limited customer reach.
+Inventory visibility.
+Order management complexity.
+Delivery coordination.
+Task 5: New High-Value Features
+
+Without disturbing existing pages, add:
+
+Smart Supplier Recommendation
+
+Recommend suppliers based on:
+
+Distance
+Ratings
+Delivery speed
+Product availability
+Emergency Order Mode
+
+For urgent requirements:
+
+Priority delivery
+Nearby supplier matching
+Fast checkout
+Bulk Order Module
+
+Features:
+
+Quantity pricing
+Supplier quotations
+Bulk discounts
+Negotiation requests
+Service Booking
+
+Allow:
+
+Electrician hiring
+Installation requests
+Maintenance bookings
+Emergency repair requests
+Task 6: UI/UX Enhancement
+
+Improve professionalism and usability.
+
+Requirements
+Consistent color scheme
+Better typography
+Better spacing
+Responsive design
+Smooth animations
+Modern cards
+Professional icons
+Better navigation
+Mobile-first optimization
+Performance
+Optimize image loading
+Implement lazy loading
+Reduce API calls
+Improve page speed
+Optimize database queries
+Task 7: Testing Requirements
+
+Perform:
+
+Functional Testing
+Verify all workflows.
+UI Testing
+Desktop
+Tablet
+Mobile
+Integration Testing
+API validation
+Database validation
+Performance Testing
+Loading speed
+Search speed
+Checkout speed
+Final Deliverables
+
+After all enhancements are completed, generate a detailed report containing:
+
+1. Overview of Changes
+
+Include:
+
+Features improved
+Features added
+Bugs fixed
+UI improvements
+2. Page-by-Page Analysis
+
+For every page provide:
+
+Current Purpose
+
+Explain the page's role.
+
+Improvements Made
+
+List all changes.
+
+Problems Solved
+
+Explain the business value.
+
+Future Recommendations
+
+Suggest further enhancements.
+
+3. Functionality Report
+
+Include:
+
+Working Features
+Fixed Features
+New Features
+Remaining Issues
+4. Performance Report
+
+Include:
+
+Before vs After
+Load Time Improvements
+Optimization Techniques Used
+5. Business Impact Report
+
+Explain how the platform now better serves:
+
+Customers
+Electricians
+Suppliers
+
+and how it improves marketplace efficiency, order fulfillment, procurement, and service accessibility.
+
+
+GITHUB 
+
+IMPORTANT GITHUB & DEPLOYMENT INSTRUCTIONS
+
+Repository URL:
+https://github.com/SaakshiPardeshi/Electricity_for_all
+
+You must work directly with this repository and treat it as the source of truth.
+
+Before making any changes:
+
+1. Clone and analyze the complete repository.
+2. Understand the existing architecture, workflows, APIs, database models, pages, components, services, and dependencies.
+3. Verify the current build status.
+4. Identify why the project is not opening or running properly.
+5. Document all discovered issues before implementing fixes.
+
+GITHUB REQUIREMENTS
+
+- Commit all modifications to the repository.
+- Keep commits clean and logically grouped.
+- Follow professional commit naming conventions.
+- Do not leave temporary code, commented code, or debugging logs.
+- Update documentation whenever required.
+- Ensure all changes are pushed to the repository.
+
+DEPLOYMENT REQUIREMENTS
+
+The project must be fully accessible after modifications.
+
+You must:
+
+- Check if deployment already exists.
+- If deployment is broken, identify and fix the issue.
+- If deployment does not exist, create a production deployment.
+- Configure environment variables correctly.
+- Verify frontend and backend communication.
+- Verify database connectivity.
+- Verify authentication.
+- Verify all routes and APIs.
+- Verify Google Maps integration.
+- Verify shopping functionality.
+- Verify dashboards and role-based access.
+
+PROJECT ACCESSIBILITY REQUIREMENT
+
+My current issue is that I am unable to properly open/access the project.
+
+You must:
+
+- Find the exact cause.
+- Fix all startup issues.
+- Fix build issues.
+- Fix deployment issues.
+- Fix routing issues.
+- Fix environment configuration issues.
+- Fix dependency conflicts.
+- Fix API connection issues.
+
+After fixing everything:
+
+- Build the project successfully.
+- Run all tests.
+- Deploy the application.
+- Verify the deployment manually.
+
+FINAL OUTPUT MUST INCLUDE
+
+1. Repository Analysis
+   - Technology stack
+   - Architecture overview
+   - Existing modules
+
+2. Issues Found
+   - Root cause
+   - Files affected
+   - Fix implemented
+
+3. GitHub Summary
+   - Files modified
+   - Commits created
+   - Changes pushed
+
+4. Deployment Details
+   - Frontend URL
+   - Backend URL
+   - API Base URL
+
+5. Verification Report
+   - Login tested
+   - Registration tested
+   - Product browsing tested
+   - Cart tested
+   - Checkout tested
+   - Supplier dashboard tested
+   - Electrician dashboard tested
+   - Maps tested
+   - Service booking tested
+
+6. Final Working Project Link
+
+Do not stop after code changes. Continue until the application is successfully running, deployed, publicly accessible, and a working project URL is provided.
+
+
+
+You are a Senior Full Stack Developer, UI/UX Engineer, QA Engineer, and Software Architect working on the existing Supply Arena project.
+
+CRITICAL TASKS
+
+1. FIX REGISTRATION & LOGIN AUTHENTICATION FLOW
+
+Current Issue:
+Users are getting registered or logged in immediately after entering details without proper verification.
+
+Required Fixes:
+
+• Registration must require OTP verification before account creation.
+• Login must require OTP verification when OTP-based authentication is selected.
+• Email OTP must be sent successfully and verified before registration completion.
+• Mobile OTP must be sent successfully and verified before registration completion.
+• Prevent account creation if OTP verification fails.
+• Prevent login if OTP verification fails.
+• Add proper OTP expiration.
+• Add OTP resend functionality.
+• Add loading states and error handling.
+• Display clear success and failure messages.
+• Prevent bypassing OTP verification through frontend or API manipulation.
+• Validate email and mobile number formats before sending OTP.
+
+Authentication flow should be secure, reliable, and production-ready.
+
+--------------------------------------------------
+
+2. GOOGLE MAPS INTEGRATION IMPROVEMENT
+
+Current Requirement:
+Location functionality must work accurately throughout the platform.
+
+Implement Google Maps properly across all relevant modules.
+
+Requirements:
+
+• Use Google Maps API.
+• Use Google Places API.
+• Use Geocoding API.
+• Use Current Location Detection.
+• Use Address Autocomplete.
+• Use Reverse Geocoding.
+
+Features:
+
+• Detect user location accurately.
+• Allow manual location selection.
+• Show exact supplier locations.
+• Show exact customer locations.
+• Calculate accurate distances.
+• Calculate estimated travel time.
+• Provide navigation support.
+• Update location dynamically when changed.
+• Use map-based area identification instead of manual assumptions.
+
+--------------------------------------------------
+
+3. OUTAGE MAP IMPROVEMENT
+
+Current Requirement:
+Outage Map should update according to user location and area.
+
+Implement:
+
+• Real-time location-based outage visibility.
+• Dynamic map updates.
+• Better marker visibility.
+• Better color contrast in Light Mode.
+• Improved zoom behavior.
+• Area-wise outage display.
+• District-wise outage display.
+• City-wise outage display.
+• State-wise outage display.
+• Better legend and status indicators.
+• Better map responsiveness.
+
+Outage information should automatically update when:
+
+• User changes location.
+• User changes city.
+• User changes district.
+• User changes state.
+
+--------------------------------------------------
+
+4. LOCATION-BASED ALERTS & NOTIFICATIONS
+
+Every alert, notification, outage update, and area-specific information must be generated according to the user's selected location.
+
+Use:
+
+• State
+• District
+• City
+• Pin Code
+• GPS Coordinates
+
+Requirements:
+
+• Area-specific outage alerts.
+• Area-specific maintenance alerts.
+• Area-specific electricity notifications.
+• Area-specific supplier recommendations.
+• Area-specific electrician recommendations.
+• Area-specific emergency updates.
+
+No generic alerts should be shown if location information is available.
+
+--------------------------------------------------
+
+5. REGISTRATION FORM IMPROVEMENT
+
+Improve location selection process.
+
+STATE FIELD
+
+• Provide complete list of all Indian states and union territories.
+• Use searchable dropdown.
+
+DISTRICT FIELD
+
+• Automatically populate districts based on selected state.
+• Include complete district list.
+
+CITY FIELD
+
+• Automatically populate cities/towns based on selected district.
+• Include comprehensive data.
+
+PIN CODE FIELD
+
+• Validate pin code.
+• Auto-fill area details where possible.
+
+LOCATION FIELD
+
+• Google Maps location picker.
+• Address autocomplete.
+• Current location button.
+
+Make the selection process fast, accurate, and user-friendly.
+
+--------------------------------------------------
+
+6. LIGHT MODE VISIBILITY FIXES
+
+Current Issue:
+Maps and some location-related information are difficult to see in Light Mode.
+
+Required Improvements:
+
+• Improve map visibility.
+• Improve contrast ratios.
+• Improve marker colors.
+• Improve text readability.
+• Improve alert visibility.
+• Improve location cards.
+• Improve outage indicators.
+• Improve notification cards.
+• Improve dashboard widgets.
+
+Ensure proper accessibility standards.
+
+--------------------------------------------------
+
+7. TESTING REQUIREMENTS
+
+Verify:
+
+• Email OTP flow
+• Mobile OTP flow
+• Registration flow
+• Login flow
+• Location detection
+• State selection
+• District selection
+• City selection
+• Maps integration
+• Outage map updates
+• Notifications
+• Alerts
+• Light Mode visibility
+• Mobile responsiveness
+
+--------------------------------------------------
+
+FINAL DELIVERABLES
+
+Provide:
+
+1. Authentication Fix Report
+2. OTP Verification Report
+3. Google Maps Integration Report
+4. Outage Map Improvement Report
+5. Location-Based Alert System Report
+6. Registration Form Enhancement Report
+7. Light Mode UI Improvement Report
+8. Bugs Fixed Report
+9. Testing Report
+
+Do not stop until all OTP verification flows, location systems, Google Maps features, outage map functionality, and area-based alert systems are fully working and verified.
