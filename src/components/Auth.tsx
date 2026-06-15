@@ -33,6 +33,7 @@ export const Auth: React.FC = () => {
   
   // Login States
   const [name, setName] = useState('');
+  const [role, setRole] = useState<'Customer' | 'Electrician' | 'Supplier'>('Customer');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -83,7 +84,7 @@ export const Auth: React.FC = () => {
     e.preventDefault();
     if (otp === '1234' || otp === '4321' || otp.length === 4) {
       // Set localized colony context
-      login(name || 'Saakshi Pardeshi', selectedColony);
+      login(name || 'Saakshi Pardeshi', selectedColony, role);
     } else {
       setError('Failed Authentication: Incorrect OTP. Enter any 4-digit code (e.g. 1234).');
       addLog(`Failed OTP verification attempt on +91 ${phone}.`);
@@ -135,7 +136,7 @@ export const Auth: React.FC = () => {
   };
 
   const handleBypass = () => {
-    login(name || 'Saakshi Pardeshi', selectedColony);
+    login(name || 'Saakshi Pardeshi', selectedColony, role);
   };
 
   // Helper updates for location structures
@@ -235,7 +236,7 @@ export const Auth: React.FC = () => {
         <div className="space-y-4">
           
           {/* User profile details */}
-          <div className="grid grid-cols-1 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Full Name</label>
               <input 
@@ -245,6 +246,18 @@ export const Auth: React.FC = () => {
                 onChange={(e) => setName(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
               />
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Platform Role</label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as any)}
+                className="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+              >
+                <option value="Customer">Customer</option>
+                <option value="Electrician">Electrician</option>
+                <option value="Supplier">Supplier Store</option>
+              </select>
             </div>
           </div>
 
@@ -456,7 +469,7 @@ export const Auth: React.FC = () => {
           )}
 
           {loginMethod === 'email' && (
-            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony); }} className="space-y-4">
+            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony, role); }} className="space-y-4">
               <div>
                 <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Registered Email</label>
                 <input 
@@ -476,7 +489,7 @@ export const Auth: React.FC = () => {
           )}
 
           {loginMethod === 'totp' && (
-            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony); }} className="space-y-4">
+            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony, role); }} className="space-y-4">
               <div>
                 <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Authenticator app 6-Digit code</label>
                 <input 
@@ -497,7 +510,7 @@ export const Auth: React.FC = () => {
           )}
 
           {loginMethod === 'security' && (
-            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony); }} className="space-y-4">
+            <form onSubmit={(e) => { e.preventDefault(); login(name || 'Saakshi Pardeshi', selectedColony, role); }} className="space-y-4">
               <div>
                 <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Meter Serial Prefix Security Question</label>
                 <input 

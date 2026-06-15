@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from './context/AppContext';
 import { Auth } from './components/Auth';
 import { Dashboard } from './components/Dashboard';
@@ -9,6 +9,8 @@ import { Connections } from './components/Connections';
 import { Marketplace } from './components/Marketplace';
 import { Operations } from './components/Operations';
 import { AIAgent } from './components/AIAgent';
+import { ServiceBookingComponent } from './components/ServiceBooking';
+import { SupplierDashboard } from './components/SupplierDashboard';
 import { 
   Zap, 
   LayoutDashboard, 
@@ -25,7 +27,8 @@ import {
   Sun,
   Moon,
   MapPin,
-  Menu
+  Menu,
+  Hammer
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -33,6 +36,17 @@ export const App: React.FC = () => {
   const [showFloatingAgent, setShowFloatingAgent] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showLocationSettings, setShowLocationSettings] = useState(false);
+
+  // Sync activeTab when user role changes
+  useEffect(() => {
+    if (user) {
+      if (user.role === 'Supplier') {
+        setActiveTab('supplier_dashboard');
+      } else {
+        setActiveTab('dashboard');
+      }
+    }
+  }, [user?.role, setActiveTab]);
 
   // Guard: If not logged in, show Auth
   if (!user) {
@@ -48,19 +62,34 @@ export const App: React.FC = () => {
       case 'connections': return <Connections />;
       case 'marketplace': return <Marketplace />;
       case 'operations': return <Operations />;
-      default: return <Dashboard />;
+      case 'supplier_dashboard': return <SupplierDashboard />;
+      case 'service_booking': return <ServiceBookingComponent />;
+      default: 
+        if (user?.role === 'Supplier') return <SupplierDashboard />;
+        return <Dashboard />;
     }
   };
 
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'billing', label: 'Bills & Tariffs', icon: CreditCard },
-    { id: 'outages', label: 'Outage Map', icon: Map },
-    { id: 'complaints', label: 'SLA Complaints', icon: AlertOctagon },
-    { id: 'connections', label: 'New Connections', icon: Building2 },
-    { id: 'marketplace', label: 'Supply Arena', icon: ShoppingBag },
-    { id: 'operations', label: 'Operations Desk', icon: Cpu },
-  ];
+  const getNavItems = () => {
+    const role = user?.role || 'Customer';
+    if (role === 'Supplier') {
+      return [
+        { id: 'supplier_dashboard', label: 'Supplier Hub', icon: LayoutDashboard },
+        { id: 'operations', label: 'Operations Desk', icon: Cpu },
+      ];
+    }
+    return [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'billing', label: 'Bills & Tariffs', icon: CreditCard },
+      { id: 'outages', label: 'Outage Map', icon: Map },
+      { id: 'complaints', label: 'SLA Complaints', icon: AlertOctagon },
+      { id: 'connections', label: 'New Connections', icon: Building2 },
+      { id: 'marketplace', label: 'Supply Arena', icon: ShoppingBag },
+      { id: 'service_booking', label: 'Service Booking', icon: Hammer },
+    ];
+  };
+
+  const navItems = getNavItems();
 
   const toggleLocationGps = () => {
     if (gpsAccess) {

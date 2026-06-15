@@ -3,63 +3,121 @@ import { useApp, type ChatMessage } from '../context/AppContext';
 import { Sparkles, Send, Trash2 } from 'lucide-react';
 
 export const AIAgent: React.FC = () => {
-  const { outages, complaints, user, addLog, triggerEmergency, aiChatHistory, addAiMessage, clearAiMessages, location } = useApp();
+  const { 
+    outages, 
+    complaints, 
+    user, 
+    addLog, 
+    triggerEmergency, 
+    aiChatHistory, 
+    addAiMessage, 
+    clearAiMessages, 
+    location,
+    orders,
+    serviceBookings
+  } = useApp();
+  
   const [input, setInput] = useState('');
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   const presetChips = [
     "Why is my electricity gone?",
-    "Where is the technician?",
-    "Do we have maintenance today?",
-    "How to apply for Solar rooftop?",
-    "Report a fallen wire!"
+    "Report a fallen wire!",
+    "How to apply for Solar PM Surya?",
+    "What is Emergency Order Mode?",
+    "How to negotiate bulk quotes?",
+    "Where is my dispatched order?"
   ];
 
   useEffect(() => {
     chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [aiChatHistory]);
 
-  const processResponse = (query: string, history: ChatMessage[]): ChatMessage => {
+  const processResponse = (query: string): ChatMessage => {
     const q = query.toLowerCase();
     
     // Emergency Trigger keywords (Critical Priority - D8)
-    if (q.includes('fallen wire') || q.includes('wire down') || q.includes('fire') || q.includes('spark') || q.includes('accident') || q.includes('hazard')) {
+    if (q.includes('fallen wire') || q.includes('wire down') || q.includes('fire') || q.includes('spark') || q.includes('accident') || q.includes('hazard') || q.includes('sparks')) {
       triggerEmergency('Fallen Wire / Fire reported via AI Chat', 'Critical hazard reported via customer AI agent chat interface.');
       return {
         sender: 'agent',
-        text: "🚨 CRITICAL EMERGENCY REPORT REGISTERED! I have triggered an emergency squad dispatch. Please STAY AT LEAST 10 METERS AWAY from any wire/sparks. Relay breakers are tripping the sector lines. We will resolve this immediately.",
+        text: "🚨 CRITICAL GRID SAFETY ALERT REGISTERED! I have triggered an emergency squad dispatch to your locality. Please STAY AT LEAST 10 METERS (30 FEET) AWAY from any wire/sparks. Rely breakers are tripping the sector lines. Emergency crews are in route.",
         isEmergency: true
       };
     }
 
-    // Context check: look at previous messages to understand "where is he?" or "when?"
-    const lastUserMsg = history.filter(h => h.sender === 'user').pop();
-    const lastUserText = lastUserMsg ? lastUserMsg.text.toLowerCase() : '';
 
-    // Follow-up context checking
+    // Order tracking coordinates context (Task 1)
+    if (q.includes('where is my order') || q.includes('track delivery') || q.includes('order eta') || q.includes('rider location')) {
+      const activeO = orders.find(o => o.status !== 'Delivered');
+      if (activeO) {
+        return {
+          sender: 'agent',
+          text: `Your order for "${activeO.productName}" (ID: ${activeO.id}) is currently ${activeO.status.toLowerCase()}. The delivery rider (${activeO.deliveryAgentName}) is tracking towards ${activeO.deliveryAddress}. Current ETA is ~${activeO.etaMinutes} minutes. You can check the live tracking map in the Supply Arena tab.`
+        };
+      }
+      return {
+        sender: 'agent',
+        text: "You do not have any active product delivery orders in transit. Check the Supply Arena tab to browse modular switches, wires, or smart devices."
+      };
+    }
+
+    // Service Booking coordinates context (Task 5)
+    if (q.includes('hiring') || q.includes('electrician') || q.includes('book service') || q.includes('installation')) {
+      const activeSB = serviceBookings.find(sb => sb.status !== 'completed');
+      if (activeSB) {
+        return {
+          sender: 'agent',
+          text: `I found a scheduled service booking: "${activeSB.title}" on ${activeSB.scheduledDate}. Status: "${activeSB.status}". ${activeSB.electricianName ? `Assigned Electrician: ${activeSB.electricianName}.` : 'Awaiting confirmation from local contractors.'}`
+        };
+      }
+      return {
+        sender: 'agent',
+        text: "To hire an electrician or schedule a PM Surya solar grid drop installation, head over to the Service Booking tab. You can pin your coordinates on the Google Map and select your timing."
+      };
+    }
+
+    // Emergency Order Mode explanation
+    if (q.includes('emergency order') || q.includes('priority delivery') || q.includes('fast checkout')) {
+      return {
+        sender: 'agent',
+        text: "Emergency Order Mode is a premium logistics feature for urgent material requirements. When toggled at checkout, it matches you with the closest vendor and guarantees courier dispatch with a 5-minute delivery SLA (instead of 10-mins). A surcharge of ₹150 applies."
+      };
+    }
+
+    // Bulk Ordering quotation explanation
+    if (q.includes('bulk') || q.includes('negotiate') || q.includes('quote') || q.includes('wholesale')) {
+      return {
+        sender: 'agent',
+        text: "Registered Electricians and Contractors can access our Bulk Order Module. For quantities of 20+ units, you can submit target price negotiation quotations to suppliers. Suppliers will review your target and can countersign, counteroffer, or reject the bid directly from their dashboard."
+      };
+    }
+
+    // Follow-up technician query context
     if (q.includes('where is') || q.includes('is he') || q.includes('track')) {
       const activeC = complaints.find(c => c.status !== 'Resolved');
       if (activeC) {
         return {
           sender: 'agent',
-          text: `Your technician ${activeC.technicianName} is currently on-site or dispatched. His arrival SLA time is ~${activeC.slaArrivalMinutesRemaining} minutes. You can track his location coordinates in the SLA Complaints tab.`
+          text: `Your assigned field engineer ${activeC.technicianName} is in route to your address. Arrival target is ~${activeC.slaArrivalMinutesRemaining} minutes. You can monitor his GPS coordinates live on the Complaints tracking desk map.`
         };
       }
-      if (lastUserText.includes('delivery') || lastUserText.includes('order') || q.includes('delivery')) {
+      const activeO = orders.find(o => o.status !== 'Delivered');
+      if (activeO) {
         return {
           sender: 'agent',
-          text: "Your hyperlocal order is currently dispatched. Fast delivery will arrive in approximately 10 minutes. Check the Supply Arena order tracking list."
+          text: `Your delivery agent ${activeO.deliveryAgentName} is currently in route. ETA is ${activeO.etaMinutes} minutes. You can track his courier coordinates overlay in the Supply Arena page.`
         };
       }
     }
 
     // Active Outages
-    if (q.includes('why') && (q.includes('outage') || q.includes('no power') || q.includes('gone') || q.includes('blackout') || q.includes('cut'))) {
+    if (q.includes('why') && (q.includes('outage') || q.includes('no power') || q.includes('gone') || q.includes('blackout') || q.includes('cut') || q.includes('electricity gone'))) {
       const activeOutage = outages.find(o => o.status === 'Active');
       if (activeOutage) {
         return {
           sender: 'agent',
-          text: `We detect an active power outage in ${activeOutage.sectorName} (${location.city}). Reason: "${activeOutage.reason}". Estimated restoration time is ${activeOutage.estRestorationTime}. Warning: ${activeOutage.safetyNotice}`
+          text: `We detect an active power outage in ${activeOutage.sectorName} (${location.city}). Reason: "${activeOutage.reason}". Estimated restoration time is ${activeOutage.estRestorationTime}. Precaution: ${activeOutage.safetyNotice || 'Stay safe.'}`
         };
       }
       return {
@@ -141,7 +199,7 @@ export const AIAgent: React.FC = () => {
     
     // Process response using current history + new message
     setTimeout(() => {
-      const response = processResponse(textToSend, [...aiChatHistory, userMsg]);
+      const response = processResponse(textToSend);
       addAiMessage(response);
     }, 600);
 
@@ -175,7 +233,7 @@ export const AIAgent: React.FC = () => {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto my-3 pr-1 space-y-2.5 scrollbar-thin text-[11px] leading-relaxed">
+      <div className="flex-1 overflow-y-auto my-3 pr-1 space-y-2.5 scrollbar-thin text-[11px] leading-relaxed text-left">
         {aiChatHistory.map((msg, index) => (
           <div 
             key={index} 
@@ -233,3 +291,4 @@ export const AIAgent: React.FC = () => {
     </div>
   );
 };
+export default AIAgent;

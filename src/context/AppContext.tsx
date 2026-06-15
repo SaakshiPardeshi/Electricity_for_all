@@ -10,6 +10,7 @@ export interface AccountInfo {
   locality: string;
   loadLimitKw: number;
   currentBalance: number;
+  role?: 'Customer' | 'Electrician' | 'Supplier';
 }
 
 export interface Bill {
@@ -47,6 +48,13 @@ export interface Complaint {
   customDetails?: string;
 }
 
+export interface ProductReview {
+  rating: number;
+  author: string;
+  content: string;
+  date: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -78,6 +86,18 @@ export interface Product {
   rating: number;
   reviews: string[];
   imageUrl: string;
+  brand?: string;
+  specifications?: { [key: string]: string };
+  images?: string[];
+  availability?: boolean;
+  reviewsDetail?: ProductReview[];
+  supplierInfo?: {
+    name: string;
+    rating: number;
+    distance: number;
+    lat: number;
+    lng: number;
+  };
 }
 
 export interface Order {
@@ -90,6 +110,57 @@ export interface Order {
   etaMinutes: number;
   deliveryAgentName: string;
   deliveryCoordinates: { progress: number };
+  deliveryAddress?: string;
+  supplierId?: string;
+  supplierName?: string;
+  emergencyMode?: boolean;
+  couponApplied?: string;
+  taxes?: number;
+  deliveryCharges?: number;
+  isBulk?: boolean;
+}
+
+export interface Address {
+  id: string;
+  label: string;
+  addressLine: string;
+  city: string;
+  state: string;
+  zip: string;
+  lat: number;
+  lng: number;
+}
+
+export interface ServiceBooking {
+  id: string;
+  type: 'hiring' | 'installation' | 'maintenance' | 'emergency';
+  title: string;
+  description: string;
+  customerName: string;
+  customerPhone: string;
+  scheduledDate: string;
+  status: 'pending' | 'accepted' | 'completed';
+  location: {
+    address: string;
+    lat: number;
+    lng: number;
+  };
+  electricianId?: string;
+  electricianName?: string;
+}
+
+export interface BulkQuotationRequest {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  targetPrice: number;
+  supplierId: string;
+  supplierName: string;
+  customerName: string;
+  status: 'pending' | 'countered' | 'approved' | 'rejected';
+  counterPrice?: number;
+  message?: string;
 }
 
 export interface PanIndiaLocation {
@@ -120,6 +191,38 @@ interface AppContextType {
   orders: Order[];
   logs: string[];
   
+  // Wishlist
+  wishlist: string[];
+  toggleWishlist: (productId: string) => void;
+
+  // Addresses
+  savedAddresses: Address[];
+  addAddress: (address: Omit<Address, 'id'>) => void;
+  deleteAddress: (id: string) => void;
+
+  // Service Bookings
+  serviceBookings: ServiceBooking[];
+  createServiceBooking: (booking: Omit<ServiceBooking, 'id' | 'status'>) => void;
+  updateServiceBookingStatus: (id: string, status: ServiceBooking['status'], electricianId?: string, electricianName?: string) => void;
+
+  // Bulk Quotes
+  bulkQuotationRequests: BulkQuotationRequest[];
+  createBulkQuoteRequest: (req: Omit<BulkQuotationRequest, 'id' | 'status'>) => void;
+  updateBulkQuoteStatus: (id: string, status: BulkQuotationRequest['status'], counterPrice?: number) => void;
+
+  // Supplier Settings
+  supplierCoverageRadius: number;
+  setSupplierCoverageRadius: (radius: number) => void;
+  supplierLocation: { lat: number; lng: number };
+  setSupplierLocation: (loc: { lat: number; lng: number }) => void;
+  addSupplierProduct: (prod: Product) => void;
+  updateSupplierProductStock: (id: string, stock: number) => void;
+  updateOrderStatus: (id: string, status: Order['status']) => void;
+
+  // Google Maps API Settings
+  googleMapsApiKey: string;
+  setGoogleMapsApiKey: (key: string) => void;
+  
   // Pan-India GPS States
   location: PanIndiaLocation;
   gpsAccess: boolean;
@@ -134,7 +237,7 @@ interface AppContextType {
   addAiMessage: (msg: ChatMessage) => void;
   clearAiMessages: () => void;
   
-  login: (name: string, locality: string) => void;
+  login: (name: string, locality: string, role?: 'Customer' | 'Electrician' | 'Supplier') => void;
   logout: () => void;
   setActiveTab: (tab: string) => void;
   payBill: (billId: string) => void;
@@ -143,7 +246,7 @@ interface AppContextType {
   addToCart: (product: Product) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
-  placeOrder: (isBulk: boolean) => void;
+  placeOrder: (isBulk: boolean, extra?: { address: string; emergencyMode: boolean; couponApplied: string; taxes: number; deliveryCharges: number }) => void;
   addLog: (text: string) => void;
   triggerMockOutage: () => void;
 }
@@ -251,16 +354,116 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ]);
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>(() => {
+    return initialProducts.map((p, idx) => ({
+      ...p,
+      brand: ['Anchor', 'Polycab', 'Havells', 'Legrand', 'Wipro', 'Orient', 'Taparia', 'Fluke', 'Supreme', 'Luminous', 'Loom Solar', 'Siemens'][idx % 12],
+      availability: p.stock > 0,
+      specifications: {
+        'Model': `${p.id}-Series`,
+        'Compliance': 'ISI Certified, IEC Standard',
+        'Warranty': idx % 3 === 0 ? '1 Year' : idx % 3 === 1 ? '2 Years' : '5 Years',
+        'Material': idx % 2 === 0 ? 'High-grade PVC / Polycarbonate' : 'Copper / Steel Alloy'
+      },
+      reviewsDetail: [
+        { rating: p.rating, author: 'Suresh M.', content: p.reviews[0] || 'Very good product, works as advertised.', date: '2026-06-10' },
+        { rating: Math.min(5, p.rating - 0.2), author: 'Rajesh K.', content: p.reviews[1] || 'Satisfied with the fast delivery.', date: '2026-06-08' }
+      ],
+      supplierInfo: {
+        name: p.vendorName,
+        rating: 4.5 + (idx % 5) * 0.1,
+        distance: p.vendorDistanceMiles,
+        lat: 22.6328 + (idx % 3 - 1) * 0.005,
+        lng: 75.7792 + (idx % 3 - 1) * 0.005
+      }
+    }));
+  });
   const [cart, setCart] = useState<{ product: Product; quantity: number }[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+
+  // Wishlist state
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const toggleWishlist = (productId: string) => {
+    setWishlist(prev => 
+      prev.includes(productId) ? prev.filter(id => id !== productId) : [...prev, productId]
+    );
+    addLog(`Wishlist updated for product ID ${productId}`);
+  };
+
+  // Saved Addresses state
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([
+    { id: 'ADDR-1', label: 'Home', addressLine: 'Plot 45, Vijay Nagar Sector 4', city: 'Indore', state: 'Madhya Pradesh', zip: '452010', lat: 22.6328, lng: 75.7792 },
+    { id: 'ADDR-2', label: 'Office/Shop', addressLine: 'Bhawarkua Square Main Road', city: 'Indore', state: 'Madhya Pradesh', zip: '452001', lat: 22.6928, lng: 75.7892 }
+  ]);
+  const addAddress = (addr: Omit<Address, 'id'>) => {
+    const newAddr = { ...addr, id: 'ADDR-' + Math.floor(1000 + Math.random() * 9000) };
+    setSavedAddresses(prev => [...prev, newAddr]);
+    addLog(`New address saved: ${newAddr.label}`);
+  };
+  const deleteAddress = (id: string) => {
+    setSavedAddresses(prev => prev.filter(a => a.id !== id));
+    addLog(`Deleted saved address.`);
+  };
+
+  // Service Bookings state
+  const [serviceBookings, setServiceBookings] = useState<ServiceBooking[]>([
+    { id: 'SB-1', type: 'installation', title: 'Solar Panel Setup', description: 'Install a 3kW solar system under PM Surya Ghar Yojana.', customerName: 'Saakshi Pardeshi', customerPhone: '+91 9876543210', scheduledDate: '2026-06-18', status: 'pending', location: { address: 'Vijay Nagar, Indore', lat: 22.6328, lng: 75.7792 } },
+    { id: 'SB-2', type: 'hiring', title: 'Switchboard Fixing', description: 'Need an electrician to replace 4 broken modular switchboards.', customerName: 'Amit Shah', customerPhone: '+91 9123456780', scheduledDate: '2026-06-16', status: 'pending', location: { address: 'Palasia Substation Grid area', lat: 22.6288, lng: 75.7852 } }
+  ]);
+  const createServiceBooking = (booking: Omit<ServiceBooking, 'id' | 'status'>) => {
+    const newBooking: ServiceBooking = { ...booking, id: 'SB-' + Math.floor(10000 + Math.random() * 90000), status: 'pending' };
+    setServiceBookings(prev => [newBooking, ...prev]);
+    addLog(`Created service booking: ${newBooking.title}`);
+  };
+  const updateServiceBookingStatus = (id: string, status: ServiceBooking['status'], electricianId?: string, electricianName?: string) => {
+    setServiceBookings(prev => prev.map(sb => sb.id === id ? { ...sb, status, electricianId, electricianName } : sb));
+    addLog(`Updated service booking ${id} status to ${status}`);
+  };
+
+  // Bulk Quotes state
+  const [bulkQuotationRequests, setBulkQuotationRequests] = useState<BulkQuotationRequest[]>([
+    { id: 'BQR-1', productId: 'P2', productName: 'Polycab FR Cooper Wire 2.5sqmm (90m)', quantity: 50, targetPrice: 1600, supplierId: 'Apex Electricals', supplierName: 'Apex Electricals', customerName: 'Saakshi (Electrician)', status: 'pending' }
+  ]);
+  const createBulkQuoteRequest = (req: Omit<BulkQuotationRequest, 'id' | 'status'>) => {
+    const newReq: BulkQuotationRequest = { ...req, id: 'BQR-' + Math.floor(10000 + Math.random() * 90000), status: 'pending' };
+    setBulkQuotationRequests(prev => [newReq, ...prev]);
+    addLog(`Submitted bulk quote negotiation request for ${newReq.productName}`);
+  };
+  const updateBulkQuoteStatus = (id: string, status: BulkQuotationRequest['status'], counterPrice?: number) => {
+    setBulkQuotationRequests(prev => prev.map(r => r.id === id ? { ...r, status, counterPrice } : r));
+    addLog(`Updated bulk quote ${id} status to ${status}`);
+  };
+
+  // Supplier Settings state
+  const [supplierCoverageRadius, setSupplierCoverageRadius] = useState<number>(8.0);
+  const [supplierLocation, setSupplierLocation] = useState<{ lat: number; lng: number }>({ lat: 22.6328, lng: 75.7792 });
+  const addSupplierProduct = (prod: Product) => {
+    setProducts(prev => [prod, ...prev]);
+    addLog(`Supplier uploaded new product: ${prod.name}`);
+  };
+  const updateSupplierProductStock = (id: string, stock: number) => {
+    setProducts(prev => prev.map(p => p.id === id ? { ...p, stock, availability: stock > 0 } : p));
+    addLog(`Updated stock level for product ID ${id}`);
+  };
+  const updateOrderStatus = (id: string, status: Order['status']) => {
+    setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o));
+    addLog(`Order status updated to ${status} for order ID ${id}`);
+  };
+
+  // Google Maps Key state
+  const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string>(() => localStorage.getItem('google_maps_api_key') || '');
+  const setGoogleMapsApiKeyHandler = (key: string) => {
+    setGoogleMapsApiKey(key);
+    localStorage.setItem('google_maps_api_key', key);
+    addLog('Google Maps API key saved.');
+  };
 
   const addLog = (text: string) => {
     const timestamp = new Date().toLocaleTimeString();
     setLogs(prev => [`[${timestamp}] ${text}`, ...prev.slice(0, 49)]);
   };
 
-  const login = (name: string, locality: string) => {
+  const login = (name: string, locality: string, role?: 'Customer' | 'Electrician' | 'Supplier') => {
     const mockUser: AccountInfo = {
       id: 'ACC-' + Math.floor(100000 + Math.random() * 900000),
       name: name || 'Saakshi Pardeshi',
@@ -269,11 +472,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       address: `Colony: ${locality || location.colony}, ${location.city}, ${location.state}`,
       locality: locality || location.colony,
       loadLimitKw: 5.0,
-      currentBalance: 1420.00
+      currentBalance: 1420.00,
+      role: role || 'Customer'
     };
     setUser(mockUser);
     setLocation(prev => ({ ...prev, colony: locality || prev.colony }));
-    addLog(`User ${name} logged in successfully. Location context: ${locality || location.colony}`);
+    addLog(`User ${name} logged in successfully as ${role || 'Customer'}. Locality: ${locality || location.colony}`);
   };
 
   const logout = () => {
@@ -371,24 +575,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCart([]);
   };
 
-  const placeOrder = (isBulk: boolean) => {
+  const placeOrder = (
+    isBulk: boolean, 
+    extra?: { address: string; emergencyMode: boolean; couponApplied: string; taxes: number; deliveryCharges: number }
+  ) => {
     if (cart.length === 0) return;
     const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
     const orderItemsLogs = cart.map(item => `${item.product.name} (x${item.quantity})`).join(', ');
 
     const newOrders = cart.map((item, idx) => {
       const subtotal = item.product.price * item.quantity;
-      const totalPaid = isBulk ? subtotal * 0.90 : subtotal;
+      let totalPaid = isBulk ? subtotal * 0.90 : subtotal;
+
+      if (extra?.couponApplied === 'WELCOME10') {
+        totalPaid *= 0.90;
+      } else if (extra?.couponApplied === 'BULKSUPER') {
+        totalPaid *= 0.85;
+      }
+
       return {
         id: `${orderId}-${idx}`,
         productId: item.product.id,
+        name: item.product.name, // Keep property mapping robust
         productName: item.product.name,
         quantity: item.quantity,
-        totalPaid,
+        totalPaid: totalPaid + (extra?.taxes || 0) + (extra?.deliveryCharges || 0),
         status: 'Processing' as const,
-        etaMinutes: 10,
+        etaMinutes: extra?.emergencyMode ? 5 : 10,
         deliveryAgentName: ['Raju Express', 'Somesh FastDelivery', 'Vijay Hyperlocal'][Math.floor(Math.random() * 3)],
-        deliveryCoordinates: { progress: 0 }
+        deliveryCoordinates: { progress: 0 },
+        deliveryAddress: extra?.address || user?.address || 'Indore',
+        supplierId: item.product.vendorName,
+        supplierName: item.product.vendorName,
+        emergencyMode: extra?.emergencyMode || false,
+        couponApplied: extra?.couponApplied || '',
+        taxes: extra?.taxes || 0,
+        deliveryCharges: extra?.deliveryCharges || 0,
+        isBulk
       };
     });
 
@@ -398,14 +621,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setProducts(prevProds => prevProds.map(prod => {
       const cartItem = cart.find(item => item.product.id === prod.id);
       if (cartItem) {
-        return { ...prod, stock: Math.max(0, prod.stock - cartItem.quantity) };
+        return { ...prod, stock: Math.max(0, prod.stock - cartItem.quantity), availability: Math.max(0, prod.stock - cartItem.quantity) > 0 };
       }
       return prod;
     }));
 
-    addLog(`Hyperlocal Order ${orderId} placed (Items: ${orderItemsLogs}). Deliver in 10 minutes.`);
+    addLog(`Hyperlocal Order ${orderId} placed (Items: ${orderItemsLogs}). Deliver in ${extra?.emergencyMode ? '5' : '10'} minutes.`);
     setCart([]);
   };
+
 
   const triggerMockOutage = () => {
     const newOutage: Outage = {
@@ -507,6 +731,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       cart,
       orders,
       logs,
+      wishlist,
+      toggleWishlist,
+      savedAddresses,
+      addAddress,
+      deleteAddress,
+      serviceBookings,
+      createServiceBooking,
+      updateServiceBookingStatus,
+      bulkQuotationRequests,
+      createBulkQuoteRequest,
+      updateBulkQuoteStatus,
+      supplierCoverageRadius,
+      setSupplierCoverageRadius,
+      supplierLocation,
+      setSupplierLocation,
+      addSupplierProduct,
+      updateSupplierProductStock,
+      updateOrderStatus,
+      googleMapsApiKey,
+      setGoogleMapsApiKey: setGoogleMapsApiKeyHandler,
       location,
       gpsAccess,
       gpsPermission,
