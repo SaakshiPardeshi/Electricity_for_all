@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { InMemoryDB, Outage, Complaint, Order, ServiceBooking, BulkQuotationRequest, Product } from '../models/store';
 import twilio from 'twilio';
+import nodemailer from 'nodemailer';
 
 const router = Router();
 
@@ -31,6 +32,39 @@ async function sendSMS(to: string, message: string) {
   }
 }
 
+const emailUser = process.env.EMAIL_USER;
+const emailPass = process.env.EMAIL_PASS;
+
+let emailTransporter: any = null;
+if (emailUser && emailPass) {
+  emailTransporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: emailUser,
+      pass: emailPass
+    }
+  });
+}
+
+async function sendEmail(to: string, subject: string, message: string) {
+  if (emailTransporter && emailUser) {
+    try {
+      await emailTransporter.sendMail({
+        from: `"Smart Grid Portal" <${emailUser}>`,
+        to: to,
+        subject: subject,
+        text: message
+      });
+      InMemoryDB.addLog(`[EMAIL] OTP message successfully dispatched to ${to} via Gmail/SMTP.`);
+    } catch (error: any) {
+      InMemoryDB.addLog(`[EMAIL ERROR] Failed to dispatch email to ${to}: ${error.message}`);
+      console.error('Nodemailer email error:', error);
+    }
+  } else {
+    InMemoryDB.addLog(`[EMAIL SIMULATED] To: ${to} | Subject: ${subject} | Message: ${message}`);
+  }
+}
+
 // ==========================================
 // 1. AUTHENTICATION & OTP
 // ==========================================
@@ -54,6 +88,9 @@ router.post('/auth/register-send-otp', (req: Request, res: Response) => {
 
   // Dispatched via Twilio if configured
   sendSMS(mobile, `Your Smart Grid Registration Mobile OTP is: ${mobileOtp}. Valid for 60 seconds.`);
+
+  // Dispatched via Gmail if configured
+  sendEmail(email, 'Your Smart Grid Registration Email OTP', `Your Smart Grid Registration Email OTP is: ${emailOtp}. Valid for 60 seconds.`);
 
   return res.json({
     success: true,
@@ -128,6 +165,9 @@ router.post('/auth/login-send-otp', (req: Request, res: Response) => {
   // Dispatched via Twilio if configured and identifier is a phone number
   if (!identifier.includes('@')) {
     sendSMS(identifier, `Your Smart Grid Login OTP is: ${otp}. Valid for 60 seconds.`);
+  } else {
+    // Dispatched via Gmail if configured and identifier is an email address
+    sendEmail(identifier, 'Your Smart Grid Login Email OTP', `Your Smart Grid Login OTP is: ${otp}. Valid for 60 seconds.`);
   }
 
   return res.json({ success: true, message: 'Simulated OTP code sent.', otp });
