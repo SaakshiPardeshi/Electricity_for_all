@@ -56,6 +56,34 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
   const [googleMapsLoaded, setGoogleMapsLoaded] = useState(false);
   const [mapCenter, setMapCenter] = useState(center);
   const [draggablePin, setDraggablePin] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Dynamic scaling logic for simulated fallback mode
+  const getSimCoords = (lat: number, lng: number) => {
+    const allPoints = [mapCenter, ...(draggablePin ? [draggablePin] : []), ...markers.map(m => m.position)];
+    const lats = allPoints.map(p => p.lat);
+    const lngs = allPoints.map(p => p.lng);
+    
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    
+    const latDiff = maxLat - minLat || 0.01;
+    const lngDiff = maxLng - minLng || 0.01;
+    
+    const paddingX = 60;
+    const paddingY = 60;
+    const widthVal = 400 - paddingX * 2;
+    const heightVal = 300 - paddingY * 2;
+    
+    const normX = lngDiff === 0 ? 0.5 : (lng - minLng) / lngDiff;
+    const normY = latDiff === 0 ? 0.5 : (lat - minLat) / latDiff;
+    
+    const x = paddingX + normX * widthVal;
+    const y = 300 - (paddingY + normY * heightVal);
+    
+    return { x, y };
+  };
   
   // Search Autocomplete state
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,37 +132,15 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
   const mapsRouteLines = useRef<any[]>([]);
   const mapsCoverageCircle = useRef<any>(null);
 
+  // Initialize map once
   useEffect(() => {
     if (!googleMapsLoaded || !mapRef.current || !(window as any).google) return;
     const google = (window as any).google;
-
-    const mapStyles = theme === 'light' ? [
-      { elementType: 'geometry', stylers: [{ color: '#f8fafc' }] },
-      { elementType: 'labels.text.stroke', stylers: [{ color: '#f8fafc' }] },
-      { elementType: 'labels.text.fill', stylers: [{ color: '#334155' }] },
-      { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#1e293b' }] },
-      { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#0891b2' }] },
-      { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
-      { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#cbd5e1' }] },
-      { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#475569' }] },
-      { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#bae6fd' }] }
-    ] : [
-      { elementType: 'geometry', stylers: [{ color: '#0b0f19' }] },
-      { elementType: 'labels.text.stroke', stylers: [{ color: '#0b0f19' }] },
-      { elementType: 'labels.text.fill', stylers: [{ color: '#64748b' }] },
-      { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#f8fafc' }] },
-      { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#06b6d4' }] },
-      { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
-      { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0f172a' }] },
-      { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
-      { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#030712' }] }
-    ];
 
     // Initialize Map
     const map = new google.maps.Map(mapRef.current, {
       center: mapCenter,
       zoom: zoom,
-      styles: mapStyles,
       disableDefaultUI: true,
       zoomControl: true,
       mapTypeControl: false
@@ -164,19 +170,47 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
     }
 
     return () => {
-      // Clean up listeners
       if ((window as any).google) {
         google.maps.event.clearInstanceListeners(map);
       }
     };
-  }, [googleMapsLoaded, mapCenter]);
+  }, [googleMapsLoaded]);
 
-  // Update real Google Map overlays on markers, routes, coverage circles
+  // Update styles on theme changes without rebuilding the map
+  useEffect(() => {
+    if (!mapInstance.current || !googleMapsLoaded || !(window as any).google) return;
+    const mapStyles = theme === 'light' ? [
+      { elementType: 'geometry', stylers: [{ color: '#f8fafc' }] },
+      { elementType: 'labels.text.stroke', stylers: [{ color: '#f8fafc' }] },
+      { elementType: 'labels.text.fill', stylers: [{ color: '#334155' }] },
+      { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#1e293b' }] },
+      { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#0891b2' }] },
+      { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
+      { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#cbd5e1' }] },
+      { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#475569' }] },
+      { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#bae6fd' }] }
+    ] : [
+      { elementType: 'geometry', stylers: [{ color: '#0b0f19' }] },
+      { elementType: 'labels.text.stroke', stylers: [{ color: '#0b0f19' }] },
+      { elementType: 'labels.text.fill', stylers: [{ color: '#64748b' }] },
+      { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#f8fafc' }] },
+      { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#06b6d4' }] },
+      { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
+      { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#0f172a' }] },
+      { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
+      { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#030712' }] }
+    ];
+    mapInstance.current.setOptions({ styles: mapStyles });
+  }, [theme, googleMapsLoaded]);
+
+  // Update real Google Map overlays on markers, routes, coverage circles and fit bounds
   useEffect(() => {
     if (!mapInstance.current || !googleMapsLoaded || !(window as any).google) return;
     const google = (window as any).google;
-
     const map = mapInstance.current;
+
+    // Dynamically set center
+    map.setCenter(mapCenter);
 
     // Clear old markers
     mapsMarkers.current.forEach(m => m.setMap(null));
@@ -278,7 +312,20 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
       });
     }
 
-  }, [googleMapsLoaded, markers, routes, draggablePin, coverageRadius, coverageCenter]);
+    // Dynamically adjust bounds to show the whole area and all locations
+    const allPins = [...markers.map(m => m.position), ...(draggablePin ? [draggablePin] : []), mapCenter];
+    if (allPins.length > 1) {
+      const bounds = new google.maps.LatLngBounds();
+      allPins.forEach(pos => bounds.extend(pos));
+      map.fitBounds(bounds);
+
+      // Prevent too deep of a zoom on single fits
+      const listener = google.maps.event.addListener(map, 'idle', () => {
+        if (map.getZoom() > 16) map.setZoom(16);
+        google.maps.event.removeListener(listener);
+      });
+    }
+  }, [googleMapsLoaded, mapCenter, markers, routes, draggablePin, coverageRadius, coverageCenter]);
 
   // Autocomplete Autocomplete handler
   const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -458,25 +505,23 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
             {/* SVG Routing paths */}
             <svg className="absolute inset-0 w-full h-full pointer-events-none">
               {routes.map((route, idx) => {
-                const startX = 200 + (route.start.lng - mapCenter.lng) * 8000;
-                const startY = 150 - (route.start.lat - mapCenter.lat) * 8000;
-                const endX = 200 + (route.end.lng - mapCenter.lng) * 8000;
-                const endY = 150 - (route.end.lat - mapCenter.lat) * 8000;
+                const start = getSimCoords(route.start.lat, route.start.lng);
+                const end = getSimCoords(route.end.lat, route.end.lng);
                 
                 return (
                   <g key={idx}>
                     <line 
-                      x1={startX} 
-                      y1={startY} 
-                      x2={endX} 
-                      y2={endY} 
+                      x1={start.x} 
+                      y1={start.y} 
+                      x2={end.x} 
+                      y2={end.y} 
                       stroke={theme === 'light' ? '#0891b2' : '#06b6d4'} 
                       strokeWidth="3.5" 
                       strokeDasharray="6,4"
                       className="animate-pulse"
                     />
                     <path
-                      d={`M ${startX} ${startY} L ${endX} ${endY}`}
+                      d={`M ${start.x} ${start.y} L ${end.x} ${end.y}`}
                       stroke={theme === 'light' ? '#16a34a' : '#10b981'}
                       strokeWidth="2"
                       strokeLinecap="round"
@@ -488,7 +533,14 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
             </svg>
 
             {/* Map center selection crosshair pin */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none z-10">
+            <div 
+              className="absolute flex flex-col items-center pointer-events-none z-10"
+              style={{
+                left: `${getSimCoords(mapCenter.lat, mapCenter.lng).x}px`,
+                top: `${getSimCoords(mapCenter.lat, mapCenter.lng).y}px`,
+                transform: 'translate(-50%, -50%)'
+              }}
+            >
               <MapPin className="w-6 h-6 text-rose-500 fill-rose-500/20 drop-shadow-md animate-bounce" />
               <span className={`border text-[8px] font-bold px-1 py-0.5 rounded shadow-lg mt-0.5 whitespace-nowrap ${
                 theme === 'light' ? 'bg-white border-slate-300 text-slate-800' : 'bg-slate-900 border border-slate-800 text-white'
@@ -499,8 +551,7 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
 
             {/* Markers rendering */}
             {markers.map((m, idx) => {
-              const x = 200 + (m.position.lng - mapCenter.lng) * 8000;
-              const y = 150 - (m.position.lat - mapCenter.lat) * 8000;
+              const coords = getSimCoords(m.position.lat, m.position.lng);
               
               const isSupplier = m.iconType === 'supplier';
               const isTech = m.iconType === 'technician';
@@ -519,14 +570,11 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
                 ? 'border-slate-300'
                 : (isSupplier ? 'border-emerald-500/30' : isTech ? 'border-orange-500/30' : isJob ? 'border-rose-500/30' : isOutageActive ? 'border-rose-500/30' : isOutageScheduled ? 'border-amber-500/30' : isOutageResolved ? 'border-emerald-500/30' : 'border-cyan-500/30');
 
-              const clampedX = Math.max(20, Math.min(380, x));
-              const clampedY = Math.max(20, Math.min(280, y));
-
               return (
                 <div 
                   key={idx}
                   className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer hover:scale-105 transition-transform"
-                  style={{ left: `${clampedX}px`, top: `${clampedY}px` }}
+                  style={{ left: `${coords.x}px`, top: `${coords.y}px` }}
                   onClick={() => {
                     if (onMarkerClick) {
                       onMarkerClick(m.id);
@@ -552,8 +600,28 @@ export const GoogleMap: React.FC<GoogleMapProps> = ({
                   const x = e.clientX - rect.left;
                   const y = e.clientY - rect.top;
                   
-                  const lng = mapCenter.lng + (x - 200) / 8000;
-                  const lat = mapCenter.lat - (y - 150) / 8000;
+                  const allPoints = [mapCenter, ...(draggablePin ? [draggablePin] : []), ...markers.map(m => m.position)];
+                  const lats = allPoints.map(p => p.lat);
+                  const lngs = allPoints.map(p => p.lng);
+                  
+                  const minLat = Math.min(...lats);
+                  const maxLat = Math.max(...lats);
+                  const minLng = Math.min(...lngs);
+                  const maxLng = Math.max(...lngs);
+                  
+                  const latDiff = maxLat - minLat || 0.01;
+                  const lngDiff = maxLng - minLng || 0.01;
+                  
+                  const paddingX = 60;
+                  const paddingY = 60;
+                  const widthVal = 400 - paddingX * 2;
+                  const heightVal = 300 - paddingY * 2;
+                  
+                  const normX = (x - paddingX) / widthVal;
+                  const normY = (300 - y - paddingY) / heightVal;
+                  
+                  const lng = minLng + normX * lngDiff;
+                  const lat = minLat + normY * latDiff;
                   
                   setDraggablePin({ lat, lng });
                   if (onLocationSelect) {
