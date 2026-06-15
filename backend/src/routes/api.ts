@@ -1,7 +1,35 @@
 import { Router, Request, Response } from 'express';
 import { InMemoryDB, Outage, Complaint, Order, ServiceBooking, BulkQuotationRequest, Product } from '../models/store';
+import twilio from 'twilio';
 
 const router = Router();
+
+const accountSid = process.env.TWILIO_ACCOUNT_SID;
+const authToken = process.env.TWILIO_AUTH_TOKEN;
+const twilioNumber = process.env.TWILIO_PHONE_NUMBER;
+
+let twilioClient: any = null;
+if (accountSid && authToken) {
+  twilioClient = twilio(accountSid, authToken);
+}
+
+async function sendSMS(to: string, message: string) {
+  if (twilioClient && twilioNumber) {
+    try {
+      await twilioClient.messages.create({
+        body: message,
+        from: twilioNumber,
+        to: to
+      });
+      InMemoryDB.addLog(`[SMS] OTP message successfully dispatched to ${to} via Twilio.`);
+    } catch (error: any) {
+      InMemoryDB.addLog(`[SMS ERROR] Failed to dispatch SMS to ${to}: ${error.message}`);
+      console.error('Twilio SMS error:', error);
+    }
+  } else {
+    InMemoryDB.addLog(`[SMS SIMULATED] To: ${to} | Message: ${message}`);
+  }
+}
 
 // ==========================================
 // 1. AUTHENTICATION & OTP
@@ -23,6 +51,9 @@ router.post('/auth/register-send-otp', (req: Request, res: Response) => {
 
   InMemoryDB.addLog(`OTP requested for email: ${email} and mobile: ${mobile}.`);
   InMemoryDB.addLog(`[TELEMETRY] Simulated Email OTP: ${emailOtp} | Mobile OTP: ${mobileOtp}`);
+
+  // Dispatched via Twilio if configured
+  sendSMS(mobile, `Your Smart Grid Registration Mobile OTP is: ${mobileOtp}. Valid for 60 seconds.`);
 
   return res.json({
     success: true,
@@ -93,6 +124,11 @@ router.post('/auth/login-send-otp', (req: Request, res: Response) => {
 
   InMemoryDB.addLog(`Login OTP requested for: ${identifier}.`);
   InMemoryDB.addLog(`[TELEMETRY] Simulated Login OTP: ${otp}`);
+
+  // Dispatched via Twilio if configured and identifier is a phone number
+  if (!identifier.includes('@')) {
+    sendSMS(identifier, `Your Smart Grid Login OTP is: ${otp}. Valid for 60 seconds.`);
+  }
 
   return res.json({ success: true, message: 'Simulated OTP code sent.', otp });
 });
