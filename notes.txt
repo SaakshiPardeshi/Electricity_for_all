@@ -1061,3 +1061,344 @@ Provide:
 9. Testing Report
 
 Do not stop until all OTP verification flows, location systems, Google Maps features, outage map functionality, and area-based alert systems are fully working and verified.
+
+
+
+```text id="host-separate-fullstack"
+You are a Senior Full Stack Developer, DevOps Engineer, Build Engineer, and Software Architect working on this project.
+
+OBJECTIVE
+
+Prepare this project for production deployment by properly separating the frontend and backend, fixing dependency issues, ensuring successful builds, and making the application deployment-ready.
+
+====================================================
+PHASE 1 — PROJECT ANALYSIS
+====================================================
+
+Before making any changes:
+
+• Analyze the complete repository structure.
+• Identify frontend and backend code.
+• Identify shared files and dependencies.
+• Identify environment variables.
+• Identify APIs and database connections.
+• Identify build issues.
+• Identify deployment blockers.
+• Document current architecture.
+
+Do not assume anything. Analyze first.
+
+====================================================
+PHASE 2 — FRONTEND & BACKEND SEPARATION
+====================================================
+
+Refactor the project into a proper production-ready structure.
+
+Target Structure:
+
+root/
+│
+├── frontend/
+│   ├── src
+│   ├── public
+│   ├── package.json
+│   └── frontend configuration
+│
+├── backend/
+│   ├── src
+│   ├── routes
+│   ├── controllers
+│   ├── middleware
+│   ├── models
+│   ├── services
+│   ├── package.json
+│   └── backend configuration
+│
+└── documentation
+
+Requirements:
+
+• Move all frontend-related code into frontend/.
+• Move all backend-related code into backend/.
+• Preserve existing functionality.
+• Update all imports and paths.
+• Update API calls.
+• Update environment variables.
+• Ensure communication between frontend and backend works correctly.
+• Remove duplicate code where appropriate.
+• Keep the architecture clean and scalable.
+
+====================================================
+PHASE 3 — DEPENDENCY CLEANUP
+====================================================
+
+Review all dependencies.
+
+Tasks:
+
+• Remove unused packages.
+• Remove duplicate packages.
+• Remove deprecated packages where possible.
+• Update vulnerable dependencies safely.
+• Resolve dependency conflicts.
+• Ensure compatibility with existing code.
+
+Run:
+
+npm audit
+
+Analyze all reported vulnerabilities.
+
+Then run:
+
+npm audit fix
+
+If vulnerabilities remain:
+
+• Fix them manually.
+• Upgrade packages safely.
+• Refactor code if required.
+• Avoid breaking changes.
+
+Generate a vulnerability report showing:
+
+• Vulnerabilities found
+• Severity
+• Fix applied
+• Remaining issues (if any)
+
+====================================================
+PHASE 4 — BUILD FIXES
+====================================================
+
+Ensure successful builds.
+
+Frontend:
+
+• Fix compilation issues.
+• Fix import issues.
+• Fix path issues.
+• Fix environment issues.
+• Fix type errors.
+• Fix lint issues if blocking builds.
+
+Run:
+
+npm run build
+
+Requirements:
+
+• Build must complete successfully.
+• No fatal errors.
+• No broken routes.
+• No missing assets.
+
+Backend:
+
+• Verify startup process.
+• Verify APIs.
+• Verify database connection.
+• Verify environment configuration.
+
+====================================================
+PHASE 5 — ENVIRONMENT CONFIGURATION
+====================================================
+
+Create production-ready environment setup.
+
+Frontend:
+
+Create:
+
+.env.example
+
+Include:
+
+• API URL
+• Maps API Keys placeholders
+• Required frontend variables
+
+Backend:
+
+Create:
+
+.env.example
+
+Include:
+
+• Database URL
+• JWT Secret
+• Email Configuration
+• SMS Configuration
+• Maps API Configuration
+• Other required secrets
+
+Never hardcode secrets.
+
+====================================================
+PHASE 6 — DEPLOYMENT PREPARATION
+====================================================
+
+Prepare the project for deployment.
+
+Frontend Requirements:
+
+Compatible with:
+
+• Vercel
+• Netlify
+
+Backend Requirements:
+
+Compatible with:
+
+• Render
+• Railway
+• VPS deployment
+
+Database Requirements:
+
+Compatible with:
+
+• MongoDB Atlas
+• PostgreSQL Cloud
+• Existing database solution
+
+Generate:
+
+• vercel.json (if needed)
+• render.yaml (if needed)
+• deployment configuration files
+
+====================================================
+PHASE 7 — API CONFIGURATION
+====================================================
+
+Ensure frontend and backend communicate correctly.
+
+Tasks:
+
+• Replace localhost dependencies.
+• Use environment-based API URLs.
+• Support development and production environments.
+• Fix CORS issues.
+• Verify authentication APIs.
+• Verify OTP APIs.
+• Verify Maps APIs.
+• Verify outage APIs.
+• Verify dashboard APIs.
+
+====================================================
+PHASE 8 — TESTING
+====================================================
+
+Verify:
+
+Authentication
+
+• Registration
+• Login
+• Email OTP
+• Mobile OTP
+
+Maps
+
+• Location detection
+• Address autocomplete
+• Outage map
+
+Marketplace
+
+• Product browsing
+• Cart
+• Checkout
+• Orders
+
+Dashboards
+
+• Customer dashboard
+• Supplier dashboard
+• Electrician dashboard
+
+Backend
+
+• API responses
+• Database operations
+• Error handling
+
+====================================================
+PHASE 9 — CODE QUALITY
+====================================================
+
+Improve maintainability.
+
+Requirements:
+
+• Remove dead code.
+• Remove console logs.
+• Remove debugging code.
+• Improve folder structure.
+• Improve naming consistency.
+• Improve scalability.
+• Improve readability.
+
+Do not change business logic unless required.
+
+====================================================
+PHASE 10 — FINAL DELIVERABLES
+====================================================
+
+Provide:
+
+1. Repository Structure Report
+
+• Old structure
+• New structure
+
+2. Frontend Separation Report
+
+• Files moved
+• Changes made
+
+3. Backend Separation Report
+
+• Files moved
+• Changes made
+
+4. Dependency Report
+
+• Packages removed
+• Packages updated
+• Vulnerabilities fixed
+
+5. npm Audit Report
+
+• Vulnerabilities found
+• Fixes applied
+• Remaining vulnerabilities
+
+6. Build Report
+
+• npm run build status
+• Errors fixed
+• Final build result
+
+7. Deployment Report
+
+Provide:
+
+• Frontend deployment instructions
+• Backend deployment instructions
+• Required environment variables
+• Hosting recommendations
+
+8. Testing Report
+
+• Passed tests
+• Failed tests
+• Recommendations
+
+SUCCESS CRITERIA
+
+The project must be fully separated into frontend and backend, free from major dependency vulnerabilities, successfully pass npm audit fix where possible, successfully complete npm run build, and be ready for deployment on production hosting platforms without breaking existing functionality.
+```

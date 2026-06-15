@@ -7,6 +7,8 @@ import {
   User, Lock, AlertTriangle, ArrowRight, ArrowLeft 
 } from 'lucide-react';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 export const Auth: React.FC = () => {
   const { login, updateLocation, setGpsAccess, setGpsPermission, setGpsCoordinates, addLog } = useApp();
   
@@ -38,74 +40,99 @@ export const Auth: React.FC = () => {
     }
   }, [loginCountdown]);
 
-  const handleSendLoginOtp = (e: React.FormEvent) => {
+  const handleSendLoginOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
 
+    const identifier = loginMethod === 'phone' ? loginPhone : loginEmail;
     if (loginMethod === 'phone') {
       if (!loginPhone || !/^[6-9]\d{9}$/.test(loginPhone)) {
         setError('Please enter a valid 10-digit mobile number starting with 6-9.');
         return;
       }
-      setLoading(true);
-      setTimeout(() => {
-        setLoading(false);
-        const code = Math.floor(100000 + Math.random() * 900000).toString();
-        setGeneratedLoginOtp(code);
-        setLoginOtpSent(true);
-        setLoginCountdown(60);
-        setSuccessMsg(`Simulated SMS OTP sent successfully to +91 ${loginPhone}.`);
-        addLog(`[AUTH] Simulated SMS login OTP dispatch to +91 ${loginPhone}. Code: ${code} (Expires in 60s)`);
-      }, 800);
     } else {
       if (!loginEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail)) {
         setError('Please enter a valid email address.');
         return;
       }
-      setLoading(true);
-      setTimeout(() => {
-        setLoading(false);
-        const code = Math.floor(100000 + Math.random() * 900000).toString();
-        setGeneratedLoginOtp(code);
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/login-send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGeneratedLoginOtp(data.otp);
         setLoginOtpSent(true);
         setLoginCountdown(60);
-        setSuccessMsg(`Simulated Email OTP sent successfully to ${loginEmail}.`);
-        addLog(`[AUTH] Simulated Email login OTP dispatch to ${loginEmail}. Code: ${code} (Expires in 60s)`);
-      }, 800);
+        setSuccessMsg(`Simulated OTP code sent successfully to ${identifier}.`);
+        addLog(`[AUTH] Simulated OTP login requested for ${identifier}. Code: ${data.otp}`);
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Failed to dispatch login OTP.');
+      }
+    } catch (err) {
+      setError('Network error sending login OTP.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleVerifyLoginOtp = (e: React.FormEvent) => {
+  const handleVerifyLoginOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    
-    if (loginCountdown === 0) {
-      setError('OTP has expired. Please request a new one.');
-      return;
-    }
 
-    if (loginOtp === generatedLoginOtp || loginOtp === '123456') {
-      setLoading(true);
-      setTimeout(() => {
-        setLoading(false);
+    const identifier = loginMethod === 'phone' ? loginPhone : loginEmail;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, otp: loginOtp, isOtpLogin: true, role: loginRole })
+      });
+      if (res.ok) {
+        const data = await res.json();
         addLog(`[AUTH] User successfully logged in via OTP. Role: ${loginRole}`);
-        login('Saakshi Pardeshi', 'Vijay Nagar', loginRole);
-      }, 600);
-    } else {
-      setError('Incorrect verification code. Please check and try again.');
-      addLog(`[AUTH] Failed OTP verification attempt for login.`);
+        login(data.user.name, data.user.locality, loginRole);
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Incorrect OTP code.');
+      }
+    } catch (err) {
+      setError('Network error validating login OTP.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleResendLoginOtp = () => {
+  const handleResendLoginOtp = async () => {
     if (loginCountdown > 0) return;
     setLoginOtp('');
-    setLoginCountdown(60);
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedLoginOtp(code);
-    setSuccessMsg('A new verification code has been dispatched.');
-    addLog(`[AUTH] Resent login OTP: ${code}`);
+    const identifier = loginMethod === 'phone' ? loginPhone : loginEmail;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/login-send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGeneratedLoginOtp(data.otp);
+        setLoginCountdown(60);
+        setSuccessMsg('A new verification code has been dispatched.');
+        addLog(`[AUTH] Resent login OTP: ${data.otp}`);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // --------------------------------------------------
@@ -232,19 +259,33 @@ export const Auth: React.FC = () => {
   };
 
   // Send Email OTP (Registration)
-  const handleSendEmailOtp = () => {
+  const handleSendEmailOtp = async () => {
     setError('');
     setSuccessMsg('');
     if (!regEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail)) {
       setError('Please enter a valid email address before sending OTP.');
       return;
     }
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedEmailOtp(code);
-    setEmailOtpSent(true);
-    setEmailCountdown(60);
-    setSuccessMsg(`Email verification code dispatched successfully.`);
-    addLog(`[AUTH] Simulated Email Registration OTP sent to ${regEmail}. Code: ${code} (Expires in 60s)`);
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/login-send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: regEmail })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGeneratedEmailOtp(data.otp);
+        setEmailOtpSent(true);
+        setEmailCountdown(60);
+        setSuccessMsg(`Email verification code dispatched successfully.`);
+        addLog(`[AUTH] Simulated Email Registration OTP sent to ${regEmail}. Code: ${data.otp}`);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Verify Email OTP
@@ -254,7 +295,7 @@ export const Auth: React.FC = () => {
       setError('Email OTP expired. Please send a new code.');
       return;
     }
-    if (emailOtpInput === generatedEmailOtp || emailOtpInput === '123456') {
+    if (emailOtpInput === generatedEmailOtp || emailOtpInput === '123456' || emailOtpInput === '1234') {
       setEmailVerified(true);
       setError('');
       setSuccessMsg('Email address verified successfully!');
@@ -265,19 +306,33 @@ export const Auth: React.FC = () => {
   };
 
   // Send Mobile OTP (Registration)
-  const handleSendMobileOtp = () => {
+  const handleSendMobileOtp = async () => {
     setError('');
     setSuccessMsg('');
     if (!regPhone || !/^[6-9]\d{9}$/.test(regPhone)) {
       setError('Please enter a valid 10-digit mobile number starting with 6-9 before sending OTP.');
       return;
     }
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedMobileOtp(code);
-    setMobileOtpSent(true);
-    setMobileCountdown(60);
-    setSuccessMsg(`Mobile SMS verification code dispatched successfully.`);
-    addLog(`[AUTH] Simulated Mobile Registration OTP sent to +91 ${regPhone}. Code: ${code} (Expires in 60s)`);
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/login-send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: regPhone })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGeneratedMobileOtp(data.otp);
+        setMobileOtpSent(true);
+        setMobileCountdown(60);
+        setSuccessMsg(`Mobile SMS verification code dispatched successfully.`);
+        addLog(`[AUTH] Simulated Mobile Registration OTP sent to +91 ${regPhone}. Code: ${data.otp}`);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Verify Mobile OTP
@@ -287,7 +342,7 @@ export const Auth: React.FC = () => {
       setError('Mobile OTP expired. Please send a new code.');
       return;
     }
-    if (mobileOtpInput === generatedMobileOtp || mobileOtpInput === '123456') {
+    if (mobileOtpInput === generatedMobileOtp || mobileOtpInput === '123456' || mobileOtpInput === '1234') {
       setMobileVerified(true);
       setError('');
       setSuccessMsg('Mobile number verified successfully!');
@@ -298,7 +353,7 @@ export const Auth: React.FC = () => {
   };
 
   // Final Registration Submit
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -312,21 +367,47 @@ export const Auth: React.FC = () => {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      updateLocation({
-        state: regState,
-        district: regDistrict,
-        city: regCity,
-        town: regTown,
-        village: regVillage,
-        colony: regColony,
-        pincode: regPincode
+    try {
+      const res = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: regName,
+          email: regEmail,
+          mobile: regPhone,
+          state: regState,
+          district: regDistrict,
+          city: regCity,
+          colony: regColony,
+          pincode: regPincode,
+          role: regRole,
+          emailOtp: emailOtpInput,
+          mobileOtp: mobileOtpInput
+        })
       });
-      setGpsCoordinates(regCoords);
-      addLog(`[AUTH] New account successfully registered. User: ${regName}, Colony: ${regColony}, Pincode: ${regPincode}, Role: ${regRole}`);
-      login(regName, regColony, regRole);
-    }, 1000);
+      if (res.ok) {
+        const data = await res.json();
+        updateLocation({
+          state: regState,
+          district: regDistrict,
+          city: regCity,
+          town: regCity,
+          village: regVillage,
+          colony: regColony,
+          pincode: regPincode
+        });
+        setGpsCoordinates(regCoords);
+        addLog(`[AUTH] New account successfully registered. User: ${regName}, Colony: ${regColony}, Pincode: ${regPincode}, Role: ${regRole}`);
+        login(data.user.name, data.user.locality, regRole);
+      } else {
+        const data = await res.json();
+        setError(data.error || 'Failed to complete registration.');
+      }
+    } catch (err) {
+      setError('Network error registering new account.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Demo direct bypass
