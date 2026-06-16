@@ -563,15 +563,24 @@ export const Auth: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <div className="p-3 bg-slate-950/60 border border-slate-850 rounded-lg space-y-2">
-                    <div className="flex justify-between items-center text-[10px] font-mono">
-                      <span className="text-slate-400">VERIFICATION REQUIRED:</span>
-                      <span className="text-cyan-400 font-bold bg-cyan-950/30 px-2 py-0.5 rounded border border-cyan-900/35">
-                        Sent Code: {generatedLoginOtp}
-                      </span>
+                  {generatedLoginOtp ? (
+                    <div className="p-3 bg-slate-950/60 border border-slate-850 rounded-lg space-y-2">
+                      <div className="flex justify-between items-center text-[10px] font-mono">
+                        <span className="text-slate-400">VERIFICATION REQUIRED:</span>
+                        <span className="text-cyan-400 font-bold bg-cyan-950/30 px-2 py-0.5 rounded border border-cyan-900/35">
+                          Sent Code: {generatedLoginOtp}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-500">For mock testing, enter the exact code shown above, or 123456.</p>
                     </div>
-                    <p className="text-[10px] text-slate-500">For mock testing, enter the exact code shown above, or 123456.</p>
-                  </div>
+                  ) : (
+                    <div className="p-3 bg-slate-950/60 border border-slate-850 rounded-lg space-y-1">
+                      <div className="flex justify-between items-center text-[10px] font-mono">
+                        <span className="text-slate-400">VERIFICATION REQUIRED:</span>
+                      </div>
+                      <p className="text-[10px] text-slate-500">Check your mobile or email for the OTP, or use the developer bypass code 123456.</p>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">6-Digit Verification Code</label>
@@ -704,7 +713,9 @@ export const Auth: React.FC = () => {
 
                 {emailOtpSent && !emailVerified && (
                   <div className="flex gap-2 p-2 bg-slate-900/60 border border-slate-850 rounded-lg items-center mt-1">
-                    <span className="text-[9.5px] font-mono text-cyan-400 shrink-0">Code: {generatedEmailOtp}</span>
+                    {generatedEmailOtp && (
+                      <span className="text-[9.5px] font-mono text-cyan-400 shrink-0">Code: {generatedEmailOtp}</span>
+                    )}
                     <input 
                       type="text"
                       maxLength={6}
@@ -760,7 +771,9 @@ export const Auth: React.FC = () => {
 
                 {mobileOtpSent && !mobileVerified && (
                   <div className="flex gap-2 p-2 bg-slate-900/60 border border-slate-850 rounded-lg items-center mt-1">
-                    <span className="text-[9.5px] font-mono text-cyan-400 shrink-0">Code: {generatedMobileOtp}</span>
+                    {generatedMobileOtp && (
+                      <span className="text-[9.5px] font-mono text-cyan-400 shrink-0">Code: {generatedMobileOtp}</span>
+                    )}
                     <input 
                       type="text"
                       maxLength={6}

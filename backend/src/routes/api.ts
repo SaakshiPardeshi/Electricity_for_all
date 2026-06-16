@@ -15,20 +15,29 @@ if (accountSid && authToken) {
 }
 
 async function sendSMS(to: string, message: string) {
+  let formattedTo = to.trim().replace(/\s+/g, '').replace(/[-()]/g, '');
+  if (!formattedTo.startsWith('+')) {
+    if (formattedTo.startsWith('91') && formattedTo.length === 12) {
+      formattedTo = '+' + formattedTo;
+    } else {
+      formattedTo = '+91' + formattedTo;
+    }
+  }
+
   if (twilioClient && twilioNumber) {
     try {
       await twilioClient.messages.create({
         body: message,
         from: twilioNumber,
-        to: to
+        to: formattedTo
       });
-      InMemoryDB.addLog(`[SMS] OTP message successfully dispatched to ${to} via Twilio.`);
+      InMemoryDB.addLog(`[SMS] OTP message successfully dispatched to ${formattedTo} via Twilio.`);
     } catch (error: any) {
-      InMemoryDB.addLog(`[SMS ERROR] Failed to dispatch SMS to ${to}: ${error.message}`);
+      InMemoryDB.addLog(`[SMS ERROR] Failed to dispatch SMS to ${formattedTo}: ${error.message}`);
       console.error('Twilio SMS error:', error);
     }
   } else {
-    InMemoryDB.addLog(`[SMS SIMULATED] To: ${to} | Message: ${message}`);
+    InMemoryDB.addLog(`[SMS SIMULATED] To: ${formattedTo} | Message: ${message}`);
   }
 }
 
@@ -92,13 +101,23 @@ router.post('/auth/register-send-otp', (req: Request, res: Response) => {
   // Dispatched via Gmail if configured
   sendEmail(email, 'Your Smart Grid Registration Email OTP', `Your Smart Grid Registration Email OTP is: ${emailOtp}. Valid for 60 seconds.`);
 
-  return res.json({
+  const sendRealSMS = !!(twilioClient && twilioNumber);
+  const sendRealEmail = !!(emailTransporter && emailUser);
+  const isReal = sendRealSMS || sendRealEmail;
+
+  const responseJson: any = {
     success: true,
-    message: 'Simulated OTP codes sent successfully.',
-    // Sandbox helper keys printed on screen as requested
-    emailOtp,
-    mobileOtp
-  });
+    message: isReal ? 'Verification codes sent.' : 'Simulated OTP codes sent successfully.'
+  };
+
+  if (!sendRealEmail) {
+    responseJson.emailOtp = emailOtp;
+  }
+  if (!sendRealSMS) {
+    responseJson.mobileOtp = mobileOtp;
+  }
+
+  return res.json(responseJson);
 });
 
 router.post('/auth/register', (req: Request, res: Response) => {
@@ -170,7 +189,21 @@ router.post('/auth/login-send-otp', (req: Request, res: Response) => {
     sendEmail(identifier, 'Your Smart Grid Login Email OTP', `Your Smart Grid Login OTP is: ${otp}. Valid for 60 seconds.`);
   }
 
-  return res.json({ success: true, message: 'Simulated OTP code sent.', otp });
+  const isEmail = identifier.includes('@');
+  const sendRealSMS = !isEmail && !!(twilioClient && twilioNumber);
+  const sendRealEmail = isEmail && !!(emailTransporter && emailUser);
+  const isReal = sendRealSMS || sendRealEmail;
+
+  const responseJson: any = {
+    success: true,
+    message: isReal ? 'Verification code sent.' : 'Simulated OTP code sent.'
+  };
+
+  if (!isReal) {
+    responseJson.otp = otp;
+  }
+
+  return res.json(responseJson);
 });
 
 router.post('/auth/login', (req: Request, res: Response) => {
